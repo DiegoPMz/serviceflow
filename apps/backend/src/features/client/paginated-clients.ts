@@ -20,7 +20,7 @@ interface PaginationClientRequest {
 	search?: string;
 }
 
-export type ClientCursor = PaginationCursor<ClientOrderBy, string>;
+export type ClientCursor = PaginationCursor<ClientOrderBy, string | null>;
 
 type PaginatedClientsQuery = {
 	paginationRequest: PaginationClientRequest;

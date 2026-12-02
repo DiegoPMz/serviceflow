@@ -24,10 +24,16 @@ export class OrderDetailsReadModel {
 
 		public readonly client: {
 			name: string;
-			phone: string;
-			email: string;
+			phone: string | null;
+			email: string | null;
 			location: string;
 		},
+
+		public readonly contact: {
+			name: string;
+			email: string | null;
+			phoneNumber: string | null;
+		} | null,
 
 		public readonly device: {
 			brand: string;
@@ -70,6 +76,14 @@ export class OrderDetailsReadModel {
 				email: order.clientEmailSnapshot,
 				location: order.clientLocationSnapshot,
 			},
+
+			order.clientContactId !== null && order.clientContactNameSnapshot !== null
+				? {
+						name: order.clientContactNameSnapshot,
+						email: order.clientContactEmailSnapshot,
+						phoneNumber: order.clientContactPhoneSnapshot,
+					}
+				: null,
 
 			{
 				brand: order.deviceBrandSnapshot,

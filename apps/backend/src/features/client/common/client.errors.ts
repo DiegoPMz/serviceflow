@@ -12,11 +12,6 @@ export const ClientErrors = {
 		"El nombre del cliente no puede exceder 150 caracteres.",
 		400,
 	),
-	CLIENT_EMAIL_REQUIRED: new ErrorDetails(
-		CLIENT_ERROR_CODES.EMAIL_REQUIRED,
-		"El email del cliente es requerido.",
-		400,
-	),
 	CLIENT_EMAIL_INVALID: new ErrorDetails(
 		CLIENT_ERROR_CODES.EMAIL_INVALID,
 		"El email del cliente no tiene un formato válido.",
@@ -25,11 +20,6 @@ export const ClientErrors = {
 	CLIENT_EMAIL_TOO_LONG: new ErrorDetails(
 		CLIENT_ERROR_CODES.EMAIL_TOO_LONG,
 		"El email del cliente no puede exceder 200 caracteres.",
-		400,
-	),
-	CLIENT_PHONE_REQUIRED: new ErrorDetails(
-		CLIENT_ERROR_CODES.PHONE_REQUIRED,
-		"El teléfono del cliente es requerido.",
 		400,
 	),
 	CLIENT_PHONE_INVALID: new ErrorDetails(

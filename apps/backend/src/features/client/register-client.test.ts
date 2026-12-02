@@ -116,7 +116,41 @@ describe("Register-Client Integration Tests", () => {
 			const rows = await tx
 				.select()
 				.from(clients)
-				.where(eq(clients.email, command.email));
+				.where(eq(clients.email, command.email as string));
+			expect(rows.length).toBe(1);
+
+			const activities = await tx
+				.select()
+				.from(workspaceActivities)
+				.where(eq(workspaceActivities.workspaceId, workspaceId));
+			expect(activities.length).toBe(1);
+		});
+	});
+
+	test("Should return CLIENT_ALREADY_EXISTS when name is already registered", async () => {
+		await runTestInTransaction(async (tx) => {
+			const workspaceId = await seedWorkspace(tx);
+			const userId = await seedUser(tx);
+			const command = validCommand(workspaceId, userId);
+
+			await registerClient(tx, command);
+
+			const result = await registerClient(
+				tx,
+				validCommand(workspaceId, userId, {
+					name: command.name,
+					email: null,
+					phoneNumber: null,
+				}),
+			);
+
+			expect(result.isFailure).toBe(true);
+			expect(result.error.code).toBe(CLIENT_ERROR_CODES.ALREADY_EXISTS);
+
+			const rows = await tx
+				.select()
+				.from(clients)
+				.where(eq(clients.name, command.name));
 			expect(rows.length).toBe(1);
 
 			const activities = await tx

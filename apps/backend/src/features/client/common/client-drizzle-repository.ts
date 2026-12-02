@@ -16,6 +16,8 @@ import {
 	desc,
 	eq,
 	gt,
+	isNotNull,
+	isNull,
 	like,
 	lt,
 	max,
@@ -32,15 +34,14 @@ export const clientDrizzleRepository = (
 	db: DatabaseClient | DatabaseType,
 ): ClientRepository => ({
 	clientExists: async (values: {
-		email: string;
-		phone: string;
+		name: string;
+		workspaceId: string;
 	}): Promise<boolean> => {
 		const clientId = await db.query.clients.findFirst({
-			where: (clients, { eq, or }) =>
-				or(
-					eq(clients.email, values.email),
-					eq(clients.phoneNumber, values.phone),
-				),
+			where: and(
+				eq(clients.workspaceId, values.workspaceId),
+				eq(clients.name, values.name),
+			),
 			columns: { id: true },
 		});
 
@@ -138,7 +139,7 @@ export const clientDrizzleRepository = (
 
 		const valueMapper: Record<
 			ClientOrderBy,
-			(client: ClientReadModel) => string
+			(client: ClientReadModel) => string | null
 		> = {
 			id: (client) => client.id,
 			name: (client) => client.name,
@@ -221,9 +222,23 @@ export const clientDrizzleRepository = (
 			if (!cursor) return undefined;
 			const value = cursor.value;
 
+			// SQLite sorts NULLs before any value. Mirror that ordering so
+			// nullable columns (email/phone) paginate without skipping rows.
+			if (value === null) {
+				if (direction === "desc") {
+					return and(isNull(sqlColumn), lt(clients.id, cursor.id));
+				}
+
+				return or(
+					isNotNull(sqlColumn),
+					and(isNull(sqlColumn), gt(clients.id, cursor.id)),
+				);
+			}
+
 			if (direction === "desc")
 				return or(
 					lt(sqlColumn, value),
+					isNull(sqlColumn),
 					and(eq(sqlColumn, value), lt(clients.id, cursor.id)),
 				);
 

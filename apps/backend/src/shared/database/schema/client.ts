@@ -16,8 +16,8 @@ export const clients = sqliteTable(
 			.references(() => workspaces.id, { onDelete: "cascade" })
 			.notNull(),
 		name: text("name", { length: 150 }).notNull(),
-		phoneNumber: text("phone_number", { length: 20 }).notNull(),
-		email: text("email", { length: 200 }).notNull(),
+		phoneNumber: text("phone_number", { length: 20 }),
+		email: text("email", { length: 200 }),
 		location: text("location").notNull(),
 
 		createdAt: integer("created_at", { mode: "timestamp" })

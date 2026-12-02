@@ -5,7 +5,10 @@ import type { Client } from "./client.model";
 import type { ClientReadModel } from "./client.read-model";
 
 export interface ClientRepository {
-	clientExists: (data: { email: string; phone: string }) => Promise<boolean>;
+	clientExists: (data: {
+		name: string;
+		workspaceId: string;
+	}) => Promise<boolean>;
 	save: (model: Client) => Promise<void>;
 	getByIds: (clientId: string, workspaceId: string) => Promise<Client | null>;
 	getReadModelById: (

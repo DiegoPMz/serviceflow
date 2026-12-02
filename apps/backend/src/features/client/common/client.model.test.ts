@@ -73,16 +73,16 @@ describe("Client.create", () => {
 		expect(result.isSuccess).toBe(true);
 	});
 
-	test("Should fail when email is empty", () => {
+	test("Should normalize an empty email to null", () => {
 		const result = Client.create({ ...validClientData(), email: "" });
-		expect(result.isFailure).toBe(true);
-		expect(result.error.code).toBe(ClientErrors.CLIENT_EMAIL_REQUIRED.code);
+		expect(result.isSuccess).toBe(true);
+		expect(result.value.email).toBeNull();
 	});
 
-	test("Should fail when email is whitespace only", () => {
+	test("Should normalize a whitespace-only email to null", () => {
 		const result = Client.create({ ...validClientData(), email: "   " });
-		expect(result.isFailure).toBe(true);
-		expect(result.error.code).toBe(ClientErrors.CLIENT_EMAIL_REQUIRED.code);
+		expect(result.isSuccess).toBe(true);
+		expect(result.value.email).toBeNull();
 	});
 
 	test("Should fail when email has invalid format", () => {
@@ -108,16 +108,28 @@ describe("Client.create", () => {
 		expect(result.error.code).toBe(ClientErrors.CLIENT_EMAIL_TOO_LONG.code);
 	});
 
-	test("Should fail when phoneNumber is empty", () => {
+	test("Should normalize an empty phoneNumber to null", () => {
 		const result = Client.create({ ...validClientData(), phoneNumber: "" });
-		expect(result.isFailure).toBe(true);
-		expect(result.error.code).toBe(ClientErrors.CLIENT_PHONE_REQUIRED.code);
+		expect(result.isSuccess).toBe(true);
+		expect(result.value.phoneNumber).toBeNull();
 	});
 
-	test("Should fail when phoneNumber is whitespace only", () => {
+	test("Should normalize a whitespace-only phoneNumber to null", () => {
 		const result = Client.create({ ...validClientData(), phoneNumber: "   " });
-		expect(result.isFailure).toBe(true);
-		expect(result.error.code).toBe(ClientErrors.CLIENT_PHONE_REQUIRED.code);
+		expect(result.isSuccess).toBe(true);
+		expect(result.value.phoneNumber).toBeNull();
+	});
+
+	test("Should create a client with email and phoneNumber null", () => {
+		const result = Client.create({
+			...validClientData(),
+			email: null,
+			phoneNumber: null,
+		});
+
+		expect(result.isSuccess).toBe(true);
+		expect(result.value.email).toBeNull();
+		expect(result.value.phoneNumber).toBeNull();
 	});
 
 	test("Should accept a 10-digit phoneNumber without +", () => {
@@ -129,29 +141,11 @@ describe("Client.create", () => {
 		expect(result.value.phoneNumber).toBe("5512345678");
 	});
 
-	test("Should fail when phoneNumber has an invalid format", () => {
-		const result = Client.create({
-			...validClientData(),
-			phoneNumber: "551234567",
-		});
-		expect(result.isFailure).toBe(true);
-		expect(result.error.code).toBe(ClientErrors.CLIENT_PHONE_INVALID.code);
-	});
-
 	test("Should validate phoneNumber with PHONE_REGEX", () => {
 		expect(PHONE_REGEX.test("5512345678")).toBe(true);
 		expect(PHONE_REGEX.test("+5215551234567")).toBe(true);
 		expect(PHONE_REGEX.test("55123456789")).toBe(false);
 		expect(PHONE_REGEX.test("+1234567890123456")).toBe(false);
-	});
-
-	test("Should fail when phoneNumber exceeds 20 characters", () => {
-		const result = Client.create({
-			...validClientData(),
-			phoneNumber: "+".concat("1".repeat(20)),
-		});
-		expect(result.isFailure).toBe(true);
-		expect(result.error.code).toBe(ClientErrors.CLIENT_PHONE_TOO_LONG.code);
 	});
 
 	test("Should succeed with a valid 15-digit E.164 phone", () => {

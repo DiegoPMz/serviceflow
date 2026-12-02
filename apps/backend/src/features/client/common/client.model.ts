@@ -13,8 +13,8 @@ export class Client {
 	private constructor(
 		public readonly id: string,
 		public readonly name: string,
-		public readonly email: string,
-		public readonly phoneNumber: string,
+		public readonly email: string | null,
+		public readonly phoneNumber: string | null,
 		public readonly workspaceId: string,
 		public readonly location: string,
 		public readonly createdAt: Date,
@@ -36,28 +36,28 @@ export class Client {
 			return Result.failure(ClientErrors.CLIENT_NAME_TOO_LONG);
 		}
 
-		if (!email || email.trim().length < 1) {
-			return Result.failure(ClientErrors.CLIENT_EMAIL_REQUIRED);
+		const normalizedEmail = email?.trim() ?? "";
+
+		if (normalizedEmail.length > 0) {
+			if (normalizedEmail.length > 200) {
+				return Result.failure(ClientErrors.CLIENT_EMAIL_TOO_LONG);
+			}
+
+			if (!EMAIL_REGEX.test(normalizedEmail)) {
+				return Result.failure(ClientErrors.CLIENT_EMAIL_INVALID);
+			}
 		}
 
-		if (email.trim().length > 200) {
-			return Result.failure(ClientErrors.CLIENT_EMAIL_TOO_LONG);
-		}
+		const normalizedPhone = phoneNumber?.trim() ?? "";
 
-		if (!EMAIL_REGEX.test(email.trim())) {
-			return Result.failure(ClientErrors.CLIENT_EMAIL_INVALID);
-		}
+		if (normalizedPhone.length > 0) {
+			if (normalizedPhone.length > 20) {
+				return Result.failure(ClientErrors.CLIENT_PHONE_TOO_LONG);
+			}
 
-		if (!phoneNumber || phoneNumber.trim().length < 1) {
-			return Result.failure(ClientErrors.CLIENT_PHONE_REQUIRED);
-		}
-
-		if (phoneNumber.trim().length > 20) {
-			return Result.failure(ClientErrors.CLIENT_PHONE_TOO_LONG);
-		}
-
-		if (!PHONE_REGEX.test(phoneNumber.trim())) {
-			return Result.failure(ClientErrors.CLIENT_PHONE_INVALID);
+			if (!PHONE_REGEX.test(normalizedPhone)) {
+				return Result.failure(ClientErrors.CLIENT_PHONE_INVALID);
+			}
 		}
 
 		if (!workspaceId || workspaceId.trim().length < 1) {
@@ -74,8 +74,8 @@ export class Client {
 			new this(
 				ulid(),
 				name.trim(),
-				email.trim(),
-				phoneNumber.trim(),
+				normalizedEmail.length > 0 ? normalizedEmail : null,
+				normalizedPhone.length > 0 ? normalizedPhone : null,
 				workspaceId,
 				location.trim(),
 				now,

@@ -11,8 +11,8 @@ export interface RegisterClientCommand {
 	workspaceId: string;
 	userId: string;
 	name: string;
-	email: string;
-	phoneNumber: string;
+	email: string | null;
+	phoneNumber: string | null;
 	location: string;
 }
 
@@ -29,10 +29,17 @@ export const registerClientHandler = async ({
 	unitOfWork,
 	command,
 }: RegisterClientProps) => {
-	const clientExists = await repository.clientExists({
-		email: command.email,
-		phone: command.phoneNumber,
-	});
+	const [clientExists, user] = await Promise.all([
+		await repository.clientExists({
+			name: command.name,
+			workspaceId: command.workspaceId,
+		}),
+		userRepository.getById(command.userId),
+	]);
+
+	if (!user) {
+		return Result.failure(UserErrors.USER_NOT_FOUND);
+	}
 
 	if (clientExists) {
 		return Result.failure(ClientErrors.CLIENT_ALREADY_EXISTS);
@@ -48,12 +55,6 @@ export const registerClientHandler = async ({
 
 	if (newClient.isFailure) {
 		return Result.failure(newClient.error);
-	}
-
-	const user = await userRepository.getById(command.userId);
-
-	if (!user) {
-		return Result.failure(UserErrors.USER_NOT_FOUND);
 	}
 
 	const client = newClient.value;
