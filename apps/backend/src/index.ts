@@ -8,6 +8,8 @@ import { activityDrizzleRepository } from "./features/activity/common/activity-d
 import { clientRoutes } from "./features/client";
 import { clientDrizzleRepository } from "./features/client/common/client-drizzle-repository";
 import { createDrizzleClientsUnitOfWork } from "./features/client/common/clients-drizzle.unit-of-work";
+import { clientContactRoutes } from "./features/client-contact";
+import { clientContactDrizzleRepository } from "./features/client-contact/common/client-contact-drizzle-repository";
 import { deviceRoutes } from "./features/device";
 import { deviceDrizzleRepository } from "./features/device/common/device-drizzle-repository";
 import { createDrizzleDevicesUnitOfWork } from "./features/device/common/devices-drizzle.unit-of-work";
@@ -55,6 +57,7 @@ const auth = createAuthPlugin({
 });
 
 const clientRepository = clientDrizzleRepository(db);
+const clientContactRepository = clientContactDrizzleRepository(db);
 const deviceRepository = deviceDrizzleRepository(db);
 const orderRepository = OrderDrizzleRepository(db);
 const workspaceRepository = workspaceDrizzleRepository(db);
@@ -133,6 +136,13 @@ export const app = new Elysia()
 		}),
 	)
 	.use(
+		clientContactRoutes(auth, {
+			clientContactRepository,
+			clientRepository,
+			workspaceAuthorization,
+		}),
+	)
+	.use(
 		deviceRoutes(auth, {
 			deviceRepository,
 			userRepository,
@@ -152,6 +162,7 @@ export const app = new Elysia()
 			{
 				orderRepository,
 				clientRepository,
+				clientContactRepository,
 				deviceRepository,
 				workspaceRepository,
 				userRepository,

@@ -95,6 +95,13 @@ export const OrderErrors = {
 		400,
 	),
 
+	//--- Entity: ClientContact ---
+	ORDER_CLIENT_CONTACT_NAME_SNAPSHOT_REQUIRED: new ErrorDetails(
+		ORDER_ERROR_CODES.CLIENT_CONTACT_NAME_SNAPSHOT_REQUIRED,
+		"El nombre de la persona de contacto es requerido cuando se asocia a la orden.",
+		400,
+	),
+
 	ORDER_NOT_FOUND: new ErrorDetails(
 		ORDER_ERROR_CODES.NOT_FOUND,
 		"La orden especificada no fue encontrada.",

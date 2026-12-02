@@ -2,6 +2,8 @@ import { Result } from "@serviceflow/backend/shared/result";
 import { WorkspaceActivity } from "../activity/common/activity.model";
 import { ClientErrors } from "../client/common/client.errors";
 import type { ClientRepository } from "../client/common/client-repository";
+import { ClientContactErrors } from "../client-contact/common/client-contact.errors";
+import type { ClientContactRepository } from "../client-contact/common/client-contact-repository";
 import { DeviceErrors } from "../device/common/device.errors";
 import type { DeviceComponent } from "../device/common/device.model";
 import type { DeviceRepository } from "../device/common/device-repository";
@@ -17,6 +19,7 @@ export interface CreateOrderCommand {
 	userId: string;
 
 	clientId: string;
+	clientContactId: string | null;
 	deviceId: string;
 	components: {
 		id: string;
@@ -30,6 +33,7 @@ export interface CreateOrderCommand {
 interface CreateOrderHandlerProps {
 	command: CreateOrderCommand;
 	clientRepository: ClientRepository;
+	clientContactRepository: ClientContactRepository;
 	deviceRepository: DeviceRepository;
 	workspaceRepository: WorkspaceRepository;
 	userRepository: UserRepository;
@@ -39,20 +43,32 @@ interface CreateOrderHandlerProps {
 export const createOrderHandler = async ({
 	command,
 	clientRepository,
+	clientContactRepository,
 	deviceRepository,
 	workspaceRepository,
 	userRepository,
 	unitOfWork,
 }: CreateOrderHandlerProps): Promise<Result<string>> => {
-	const [client, device, workspace, user] = await Promise.all([
+	const [client, device, workspace, user, clientContact] = await Promise.all([
 		clientRepository.getByIds(command.clientId, command.workspaceId),
 		deviceRepository.getByIds(command.deviceId, command.workspaceId),
 		workspaceRepository.getById(command.workspaceId),
 		userRepository.getById(command.userId),
+		command.clientContactId
+			? clientContactRepository.getByIds(
+					command.clientContactId,
+					command.clientId,
+					command.workspaceId,
+				)
+			: Promise.resolve(null),
 	]);
 
 	if (!client) {
 		return Result.failure(ClientErrors.CLIENT_NOT_FOUND);
+	}
+
+	if (command.clientContactId && !clientContact) {
+		return Result.failure(ClientContactErrors.CLIENT_CONTACT_NOT_FOUND);
 	}
 
 	if (!device) {
@@ -82,6 +98,7 @@ export const createOrderHandler = async ({
 		userId: command.userId,
 		workspaceId: workspace.id,
 		clientId: client.id,
+		clientContactId: clientContact?.id ?? null,
 		deviceId: device.id,
 		observations: command.observations,
 		serviceType: command.serviceType,
@@ -91,6 +108,9 @@ export const createOrderHandler = async ({
 		clientEmailSnapshot: client.email,
 		clientPhoneSnapshot: client.phoneNumber,
 		clientLocationSnapshot: client.location,
+		clientContactNameSnapshot: clientContact?.name ?? null,
+		clientContactEmailSnapshot: clientContact?.email ?? null,
+		clientContactPhoneSnapshot: clientContact?.phoneNumber ?? null,
 		deviceBrandSnapshot: device.brand,
 		deviceModelSnapshot: device.model,
 		deviceSerialNumberSnapshot: device.serialNumber,

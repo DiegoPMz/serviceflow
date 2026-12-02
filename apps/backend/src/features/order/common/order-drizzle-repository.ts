@@ -23,6 +23,7 @@ export const OrderDrizzleRepository = (
 			id: model.id,
 			userId: model.userId,
 			clientId: model.clientId,
+			clientContactId: model.clientContactId,
 			workspaceId: model.workspaceId,
 			deviceId: model.deviceId,
 			folio: model.folio,
@@ -41,6 +42,9 @@ export const OrderDrizzleRepository = (
 			clientPhoneSnapshot: model.clientPhoneSnapshot,
 			clientEmailSnapshot: model.clientEmailSnapshot,
 			clientLocationSnapshot: model.clientLocationSnapshot,
+			clientContactNameSnapshot: model.clientContactNameSnapshot,
+			clientContactEmailSnapshot: model.clientContactEmailSnapshot,
+			clientContactPhoneSnapshot: model.clientContactPhoneSnapshot,
 			userNameSnapshot: model.userNameSnapshot,
 			status: model.status,
 		});
@@ -71,6 +75,7 @@ export const OrderDrizzleRepository = (
 		return Order.reconstitute({
 			id: entity.id,
 			clientId: entity.clientId,
+			clientContactId: entity.clientContactId,
 			deviceId: entity.deviceId,
 			userId: entity.userId,
 			workspaceId: entity.workspaceId,
@@ -82,6 +87,9 @@ export const OrderDrizzleRepository = (
 			clientEmailSnapshot: entity.clientEmailSnapshot,
 			clientPhoneSnapshot: entity.clientPhoneSnapshot,
 			clientLocationSnapshot: entity.clientLocationSnapshot,
+			clientContactNameSnapshot: entity.clientContactNameSnapshot,
+			clientContactEmailSnapshot: entity.clientContactEmailSnapshot,
+			clientContactPhoneSnapshot: entity.clientContactPhoneSnapshot,
 
 			deviceBrandSnapshot: entity.deviceBrandSnapshot,
 			deviceModelSnapshot: entity.deviceModelSnapshot,

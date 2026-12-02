@@ -13,6 +13,7 @@ const validFolio = () =>
 const validOrderData = (overrides: Record<string, unknown> = {}) =>
 	({
 		clientId: "client-1",
+		clientContactId: null,
 		deviceId: "device-1",
 		userId: "user-1",
 		workspaceId: "ws-1",
@@ -23,6 +24,9 @@ const validOrderData = (overrides: Record<string, unknown> = {}) =>
 		clientEmailSnapshot: "client@example.com",
 		clientPhoneSnapshot: "+5215551234567",
 		clientLocationSnapshot: "CDMX",
+		clientContactNameSnapshot: null,
+		clientContactEmailSnapshot: null,
+		clientContactPhoneSnapshot: null,
 		deviceBrandSnapshot: "Samsung",
 		deviceModelSnapshot: "Galaxy S21",
 		deviceSerialNumberSnapshot: "SN-1",
@@ -160,6 +164,45 @@ describe("Order.create", () => {
 			expect(result.isSuccess).toBe(true);
 			expect(result.value.serviceType).toBe(serviceType);
 		}
+	});
+
+	test("Should create an order with a client contact snapshot", () => {
+		const result = Order.create(
+			validOrderData({
+				clientContactId: "contact-1",
+				clientContactNameSnapshot: "María López",
+				clientContactEmailSnapshot: "maria@example.com",
+				clientContactPhoneSnapshot: "+5215512345678",
+			}),
+		);
+
+		expect(result.isSuccess).toBe(true);
+		expect(result.value.clientContactId).toBe("contact-1");
+		expect(result.value.clientContactNameSnapshot).toBe("María López");
+		expect(result.value.clientContactEmailSnapshot).toBe("maria@example.com");
+		expect(result.value.clientContactPhoneSnapshot).toBe("+5215512345678");
+	});
+
+	test("Should return ORDER_CLIENT_CONTACT_NAME_SNAPSHOT_REQUIRED when contact has no name snapshot", () => {
+		const result = Order.create(
+			validOrderData({
+				clientContactId: "contact-1",
+				clientContactNameSnapshot: null,
+			}),
+		);
+
+		expect(result.isFailure).toBe(true);
+		expect(result.error.code).toBe(
+			ORDER_ERROR_CODES.CLIENT_CONTACT_NAME_SNAPSHOT_REQUIRED,
+		);
+	});
+
+	test("Should allow an order without a client contact", () => {
+		const result = Order.create(validOrderData());
+
+		expect(result.isSuccess).toBe(true);
+		expect(result.value.clientContactId).toBeNull();
+		expect(result.value.clientContactNameSnapshot).toBeNull();
 	});
 
 	test("Should return ORDER_WORKSPACE_ID_REQUIRED for empty workspaceId", () => {

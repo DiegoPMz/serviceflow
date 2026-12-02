@@ -8,8 +8,10 @@ import {
 
 export const registerClientBodySchema = Type.Object({
 	name: clientNameSchema,
-	email: clientEmailSchema,
-	phoneNumber: clientPhoneNumberSchema,
+	email: Type.Optional(Type.Union([clientEmailSchema, Type.Null()])),
+	phoneNumber: Type.Optional(
+		Type.Union([clientPhoneNumberSchema, Type.Null()]),
+	),
 	location: clientLocationSchema,
 });
 

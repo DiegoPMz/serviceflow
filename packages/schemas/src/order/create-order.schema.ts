@@ -1,5 +1,6 @@
 import { type Static, Type } from "@sinclair/typebox";
 import {
+	orderClientContactIdSchema,
 	orderClientIdSchema,
 	orderComponentItemSchema,
 	orderDeviceIdSchema,
@@ -10,6 +11,9 @@ import {
 export const createOrderBodySchema = Type.Object({
 	clientId: orderClientIdSchema,
 	deviceId: orderDeviceIdSchema,
+	clientContactId: Type.Optional(
+		Type.Union([orderClientContactIdSchema, Type.Null()]),
+	),
 	serviceType: orderServiceTypeSchema,
 	observations: orderObservationsSchema,
 	components: Type.Array(orderComponentItemSchema),

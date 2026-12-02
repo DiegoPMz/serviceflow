@@ -9,6 +9,7 @@ import {
 	workspaces,
 } from "@serviceflow/backend/shared/database";
 import { seedClient } from "@serviceflow/backend/shared/database/seeds/client.seeds";
+import { seedClientContact } from "@serviceflow/backend/shared/database/seeds/client-contact.seeds";
 import { seedUser } from "@serviceflow/backend/shared/database/seeds/user.seeds";
 import {
 	addMember,
@@ -20,6 +21,8 @@ import { and, eq } from "drizzle-orm";
 import { ulid } from "ulidx";
 import { ClientErrors } from "../client/common/client.errors";
 import { clientDrizzleRepository } from "../client/common/client-drizzle-repository";
+import { ClientContactErrors } from "../client-contact/common/client-contact.errors";
+import { clientContactDrizzleRepository } from "../client-contact/common/client-contact-drizzle-repository";
 import { DeviceErrors } from "../device/common/device.errors";
 import type { ComponentType } from "../device/common/device.model";
 import { deviceDrizzleRepository } from "../device/common/device-drizzle-repository";
@@ -78,6 +81,7 @@ const validCommand = (
 	workspaceId,
 	userId,
 	clientId,
+	clientContactId: null,
 	deviceId,
 	components: componentIds.map((id) => ({ id, quantity: 1 })),
 	observations: "Pantalla rota",
@@ -107,6 +111,7 @@ describe("Create-Order Integration Tests", () => {
 					componentIds,
 				),
 				clientRepository: clientDrizzleRepository(tx),
+				clientContactRepository: clientContactDrizzleRepository(tx),
 				deviceRepository: deviceDrizzleRepository(tx),
 				workspaceRepository: workspaceDrizzleRepository(tx),
 				userRepository: userDrizzleRepository(tx),
@@ -175,6 +180,7 @@ describe("Create-Order Integration Tests", () => {
 			const result = await createOrderHandler({
 				command: validCommand(workspaceId, userId, clientId, deviceId, []),
 				clientRepository: clientDrizzleRepository(tx),
+				clientContactRepository: clientContactDrizzleRepository(tx),
 				deviceRepository: deviceDrizzleRepository(tx),
 				workspaceRepository: workspaceDrizzleRepository(tx),
 				userRepository: userDrizzleRepository(tx),
@@ -219,6 +225,7 @@ describe("Create-Order Integration Tests", () => {
 					componentIds,
 				),
 				clientRepository: clientDrizzleRepository(tx),
+				clientContactRepository: clientContactDrizzleRepository(tx),
 				deviceRepository: deviceDrizzleRepository(tx),
 				workspaceRepository: workspaceDrizzleRepository(tx),
 				userRepository: userDrizzleRepository(tx),
@@ -236,6 +243,7 @@ describe("Create-Order Integration Tests", () => {
 					componentIds,
 				),
 				clientRepository: clientDrizzleRepository(tx),
+				clientContactRepository: clientContactDrizzleRepository(tx),
 				deviceRepository: deviceDrizzleRepository(tx),
 				workspaceRepository: workspaceDrizzleRepository(tx),
 				userRepository: userDrizzleRepository(tx),
@@ -278,6 +286,7 @@ describe("Create-Order Integration Tests", () => {
 					componentIds,
 				),
 				clientRepository: clientDrizzleRepository(tx),
+				clientContactRepository: clientContactDrizzleRepository(tx),
 				deviceRepository: deviceDrizzleRepository(tx),
 				workspaceRepository: workspaceDrizzleRepository(tx),
 				userRepository: userDrizzleRepository(tx),
@@ -302,6 +311,7 @@ describe("Create-Order Integration Tests", () => {
 			const result = await createOrderHandler({
 				command: validCommand(workspaceId, userId, clientId, ulid(), []),
 				clientRepository: clientDrizzleRepository(tx),
+				clientContactRepository: clientContactDrizzleRepository(tx),
 				deviceRepository: deviceDrizzleRepository(tx),
 				workspaceRepository: workspaceDrizzleRepository(tx),
 				userRepository: userDrizzleRepository(tx),
@@ -338,6 +348,7 @@ describe("Create-Order Integration Tests", () => {
 					otherDevice.componentIds[0] as string,
 				]),
 				clientRepository: clientDrizzleRepository(tx),
+				clientContactRepository: clientContactDrizzleRepository(tx),
 				deviceRepository: deviceDrizzleRepository(tx),
 				workspaceRepository: workspaceDrizzleRepository(tx),
 				userRepository: userDrizzleRepository(tx),
@@ -381,6 +392,7 @@ describe("Create-Order Integration Tests", () => {
 					nonExistendComponentId,
 				]),
 				clientRepository: clientDrizzleRepository(tx),
+				clientContactRepository: clientContactDrizzleRepository(tx),
 				deviceRepository: deviceDrizzleRepository(tx),
 				workspaceRepository: workspaceDrizzleRepository(tx),
 				userRepository: userDrizzleRepository(tx),
@@ -418,6 +430,7 @@ describe("Create-Order Integration Tests", () => {
 					},
 				),
 				clientRepository: clientDrizzleRepository(tx),
+				clientContactRepository: clientContactDrizzleRepository(tx),
 				deviceRepository: deviceDrizzleRepository(tx),
 				workspaceRepository: workspaceDrizzleRepository(tx),
 				userRepository: userDrizzleRepository(tx),
@@ -462,6 +475,7 @@ describe("Create-Order Integration Tests", () => {
 					{ observations: "" },
 				),
 				clientRepository: clientDrizzleRepository(tx),
+				clientContactRepository: clientContactDrizzleRepository(tx),
 				deviceRepository: deviceDrizzleRepository(tx),
 				workspaceRepository: workspaceDrizzleRepository(tx),
 				userRepository: userDrizzleRepository(tx),
@@ -500,6 +514,7 @@ describe("Create-Order Integration Tests", () => {
 					{ observations: "x".repeat(1001) },
 				),
 				clientRepository: clientDrizzleRepository(tx),
+				clientContactRepository: clientContactDrizzleRepository(tx),
 				deviceRepository: deviceDrizzleRepository(tx),
 				workspaceRepository: workspaceDrizzleRepository(tx),
 				userRepository: userDrizzleRepository(tx),
@@ -534,6 +549,7 @@ describe("Create-Order Integration Tests", () => {
 					componentIds,
 				),
 				clientRepository: clientDrizzleRepository(tx),
+				clientContactRepository: clientContactDrizzleRepository(tx),
 				deviceRepository: deviceDrizzleRepository(tx),
 				workspaceRepository: workspaceDrizzleRepository(tx),
 				userRepository: userDrizzleRepository(tx),
@@ -543,6 +559,229 @@ describe("Create-Order Integration Tests", () => {
 			expect(result.isFailure).toBe(true);
 			expect(result.error.code).toBe(
 				ORDER_ERROR_CODES.FOLIO_WORKSPACE_ORDER_COUNT_NEGATIVE,
+			);
+
+			const storedOrders = await tx.select().from(orders);
+			expect(storedOrders.length).toBe(0);
+		});
+	});
+
+	test("Should snapshot the selected client contact from persisted data", async () => {
+		await runTestInTransaction(async (tx) => {
+			const userId = await seedUser(tx);
+			const workspaceId = await seedWorkspace(tx);
+			await addMember(tx, { userId, workspaceId });
+			const clientId = (await seedClient(tx, { workspaceId })).id;
+			const { deviceId, componentIds } = await seedDeviceWithComponents(
+				tx,
+				workspaceId,
+				clientId,
+			);
+			const contact = await seedClientContact(tx, {
+				clientId,
+				name: "María Contacto",
+				email: "maria@example.com",
+				phoneNumber: "+5215512345678",
+			});
+
+			const result = await createOrderHandler({
+				command: validCommand(
+					workspaceId,
+					userId,
+					clientId,
+					deviceId,
+					componentIds,
+					{ clientContactId: contact.id },
+				),
+				clientRepository: clientDrizzleRepository(tx),
+				clientContactRepository: clientContactDrizzleRepository(tx),
+				deviceRepository: deviceDrizzleRepository(tx),
+				workspaceRepository: workspaceDrizzleRepository(tx),
+				userRepository: userDrizzleRepository(tx),
+				unitOfWork: createDrizzleOrdersUnitOfWork(tx),
+			});
+
+			expect(result.isSuccess).toBe(true);
+
+			const [order] = await tx
+				.select()
+				.from(orders)
+				.where(eq(orders.id, result.value));
+
+			expect(order?.clientContactId).toBe(contact.id);
+			expect(order?.clientContactNameSnapshot).toBe("María Contacto");
+			expect(order?.clientContactEmailSnapshot).toBe("maria@example.com");
+			expect(order?.clientContactPhoneSnapshot).toBe("+5215512345678");
+		});
+	});
+
+	test("Should leave contact fields null when no contact is selected", async () => {
+		await runTestInTransaction(async (tx) => {
+			const userId = await seedUser(tx);
+			const workspaceId = await seedWorkspace(tx);
+			await addMember(tx, { userId, workspaceId });
+			const clientId = (await seedClient(tx, { workspaceId })).id;
+			const { deviceId, componentIds } = await seedDeviceWithComponents(
+				tx,
+				workspaceId,
+				clientId,
+			);
+
+			const result = await createOrderHandler({
+				command: validCommand(
+					workspaceId,
+					userId,
+					clientId,
+					deviceId,
+					componentIds,
+				),
+				clientRepository: clientDrizzleRepository(tx),
+				clientContactRepository: clientContactDrizzleRepository(tx),
+				deviceRepository: deviceDrizzleRepository(tx),
+				workspaceRepository: workspaceDrizzleRepository(tx),
+				userRepository: userDrizzleRepository(tx),
+				unitOfWork: createDrizzleOrdersUnitOfWork(tx),
+			});
+
+			expect(result.isSuccess).toBe(true);
+
+			const [order] = await tx
+				.select()
+				.from(orders)
+				.where(eq(orders.id, result.value));
+
+			expect(order?.clientContactId).toBeNull();
+			expect(order?.clientContactNameSnapshot).toBeNull();
+			expect(order?.clientContactEmailSnapshot).toBeNull();
+			expect(order?.clientContactPhoneSnapshot).toBeNull();
+		});
+	});
+
+	test("Should return CLIENT_CONTACT_NOT_FOUND when contact belongs to another client", async () => {
+		await runTestInTransaction(async (tx) => {
+			const userId = await seedUser(tx);
+			const workspaceId = await seedWorkspace(tx);
+			await addMember(tx, { userId, workspaceId });
+			const clientId = (await seedClient(tx, { workspaceId })).id;
+			const otherClientId = (await seedClient(tx, { workspaceId })).id;
+			const { deviceId, componentIds } = await seedDeviceWithComponents(
+				tx,
+				workspaceId,
+				clientId,
+			);
+			const contact = await seedClientContact(tx, {
+				clientId: otherClientId,
+			});
+
+			const result = await createOrderHandler({
+				command: validCommand(
+					workspaceId,
+					userId,
+					clientId,
+					deviceId,
+					componentIds,
+					{ clientContactId: contact.id },
+				),
+				clientRepository: clientDrizzleRepository(tx),
+				clientContactRepository: clientContactDrizzleRepository(tx),
+				deviceRepository: deviceDrizzleRepository(tx),
+				workspaceRepository: workspaceDrizzleRepository(tx),
+				userRepository: userDrizzleRepository(tx),
+				unitOfWork: createDrizzleOrdersUnitOfWork(tx),
+			});
+
+			expect(result.isFailure).toBe(true);
+			expect(result.error.code).toBe(
+				ClientContactErrors.CLIENT_CONTACT_NOT_FOUND.code,
+			);
+
+			const storedOrders = await tx.select().from(orders);
+			expect(storedOrders.length).toBe(0);
+		});
+	});
+
+	test("Should return CLIENT_CONTACT_NOT_FOUND when contact belongs to another workspace", async () => {
+		await runTestInTransaction(async (tx) => {
+			const userId = await seedUser(tx);
+			const workspaceId = await seedWorkspace(tx);
+			const otherWorkspaceId = await seedWorkspace(tx);
+			await addMember(tx, { userId, workspaceId });
+			const clientId = (await seedClient(tx, { workspaceId })).id;
+			const otherClientId = (
+				await seedClient(tx, { workspaceId: otherWorkspaceId })
+			).id;
+			const { deviceId, componentIds } = await seedDeviceWithComponents(
+				tx,
+				workspaceId,
+				clientId,
+			);
+			const contact = await seedClientContact(tx, {
+				clientId: otherClientId,
+			});
+
+			const result = await createOrderHandler({
+				command: validCommand(
+					workspaceId,
+					userId,
+					clientId,
+					deviceId,
+					componentIds,
+					{ clientContactId: contact.id },
+				),
+				clientRepository: clientDrizzleRepository(tx),
+				clientContactRepository: clientContactDrizzleRepository(tx),
+				deviceRepository: deviceDrizzleRepository(tx),
+				workspaceRepository: workspaceDrizzleRepository(tx),
+				userRepository: userDrizzleRepository(tx),
+				unitOfWork: createDrizzleOrdersUnitOfWork(tx),
+			});
+
+			expect(result.isFailure).toBe(true);
+			expect(result.error.code).toBe(
+				ClientContactErrors.CLIENT_CONTACT_NOT_FOUND.code,
+			);
+
+			const storedOrders = await tx.select().from(orders);
+			expect(storedOrders.length).toBe(0);
+		});
+	});
+
+	test("Should return CLIENT_CONTACT_NOT_FOUND when contact is deactivated", async () => {
+		await runTestInTransaction(async (tx) => {
+			const userId = await seedUser(tx);
+			const workspaceId = await seedWorkspace(tx);
+			await addMember(tx, { userId, workspaceId });
+			const clientId = (await seedClient(tx, { workspaceId })).id;
+			const { deviceId, componentIds } = await seedDeviceWithComponents(
+				tx,
+				workspaceId,
+				clientId,
+			);
+			const contact = await seedClientContact(tx, {
+				clientId,
+				deactivatedAt: new Date(),
+			});
+
+			const result = await createOrderHandler({
+				command: validCommand(
+					workspaceId,
+					userId,
+					clientId,
+					deviceId,
+					componentIds,
+					{ clientContactId: contact.id },
+				),
+				clientRepository: clientDrizzleRepository(tx),
+				clientContactRepository: clientContactDrizzleRepository(tx),
+				deviceRepository: deviceDrizzleRepository(tx),
+				workspaceRepository: workspaceDrizzleRepository(tx),
+				userRepository: userDrizzleRepository(tx),
+				unitOfWork: createDrizzleOrdersUnitOfWork(tx),
+			});
+
+			expect(result.isFailure).toBe(true);
+			expect(result.error.code).toBe(
+				ClientContactErrors.CLIENT_CONTACT_NOT_FOUND.code,
 			);
 
 			const storedOrders = await tx.select().from(orders);
@@ -571,6 +810,7 @@ describe("Create-Order Integration Tests", () => {
 					componentIds,
 				),
 				clientRepository: clientDrizzleRepository(tx),
+				clientContactRepository: clientContactDrizzleRepository(tx),
 				deviceRepository: deviceDrizzleRepository(tx),
 				workspaceRepository: workspaceDrizzleRepository(tx),
 				userRepository: userDrizzleRepository(tx),

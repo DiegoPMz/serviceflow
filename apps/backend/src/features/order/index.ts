@@ -15,6 +15,7 @@ import {
 } from "@serviceflow/schemas";
 import Elysia, { t } from "elysia";
 import type { ClientRepository } from "../client/common/client-repository";
+import type { ClientContactRepository } from "../client-contact/common/client-contact-repository";
 import type { DeviceRepository } from "../device/common/device-repository";
 import type { UserRepository } from "../user/common/user-repository";
 import type { WorkspaceAuthorization } from "../workspace/common/workspace-authorization";
@@ -37,6 +38,7 @@ import { paginatedOrderHandler } from "./paginated-orders";
 export interface OrderDependencies {
 	orderRepository: OrderRepository;
 	clientRepository: ClientRepository;
+	clientContactRepository: ClientContactRepository;
 	deviceRepository: DeviceRepository;
 	workspaceRepository: WorkspaceRepository;
 	userRepository: UserRepository;
@@ -67,12 +69,14 @@ export const orderRoutes = (
 						workspaceId: params.workspaceId,
 						userId: auth.userId,
 						clientId: body.clientId,
+						clientContactId: body.clientContactId ?? null,
 						deviceId: body.deviceId,
 						components: body.components,
 						observations: body.observations,
 						serviceType: body.serviceType,
 					},
 					clientRepository: deps.clientRepository,
+					clientContactRepository: deps.clientContactRepository,
 					deviceRepository: deps.deviceRepository,
 					workspaceRepository: deps.workspaceRepository,
 					userRepository: deps.userRepository,

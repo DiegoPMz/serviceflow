@@ -51,6 +51,7 @@ const buildOrder = (
 	Order.reconstitute({
 		id: validOrderId,
 		clientId: validCreateBody.clientId,
+		clientContactId: null,
 		deviceId: validCreateBody.deviceId,
 		userId: mockUserId,
 		workspaceId: validWorkspaceId,
@@ -61,6 +62,9 @@ const buildOrder = (
 		clientEmailSnapshot: "juan@example.com",
 		clientPhoneSnapshot: "+5215551234567",
 		clientLocationSnapshot: "CDMX",
+		clientContactNameSnapshot: null,
+		clientContactEmailSnapshot: null,
+		clientContactPhoneSnapshot: null,
 		deviceBrandSnapshot: "Samsung",
 		deviceModelSnapshot: "Galaxy S21",
 		deviceSerialNumberSnapshot: "SN-ABC123",
@@ -100,6 +104,9 @@ describe("Order HTTP Routes - Unit Tests", () => {
 				),
 			} as any,
 			clientRepository: {
+				getByIds: mock(() => Promise.resolve(null)),
+			} as any,
+			clientContactRepository: {
 				getByIds: mock(() => Promise.resolve(null)),
 			} as any,
 			deviceRepository: {

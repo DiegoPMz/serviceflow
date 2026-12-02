@@ -14,6 +14,10 @@ export const orderComponentIdSchema = Type.String({
 	minLength: 26,
 	maxLength: 26,
 });
+export const orderClientContactIdSchema = Type.String({
+	minLength: 26,
+	maxLength: 26,
+});
 
 // Order
 export const orderObservationsSchema = Type.String({

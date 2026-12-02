@@ -5,7 +5,7 @@ export interface OrderSummaryReadModelData {
 	folio: string;
 	status: OrderStatus;
 	clientNameSnapshot: string;
-	clientPhoneSnapshot: string;
+	clientPhoneSnapshot: string | null;
 	deviceBrandSnapshot: string;
 	deviceModelSnapshot: string;
 	userNameSnapshot: string;

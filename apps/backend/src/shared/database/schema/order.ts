@@ -6,6 +6,7 @@ import { relations } from "drizzle-orm";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { sqliteNowSeconds } from "../helpers";
 import { clients } from "./client";
+import { clientContacts } from "./client-contact";
 import { deviceComponents, devices } from "./device";
 import { workspaces } from "./workspace";
 
@@ -23,6 +24,11 @@ export const orders = sqliteTable(
 			.references(() => clients.id, { onDelete: "restrict" })
 			.notNull(),
 
+		clientContactId: text("client_contact_id", { length: 26 }).references(
+			() => clientContacts.id,
+			{ onDelete: "restrict" },
+		),
+
 		deviceId: text("device_id", { length: 26 })
 			.references(() => devices.id, { onDelete: "restrict" })
 			.notNull(),
@@ -32,11 +38,21 @@ export const orders = sqliteTable(
 		clientNameSnapshot: text("client_name_snapshot", { length: 200 }).notNull(),
 		clientEmailSnapshot: text("client_email_snapshot", {
 			length: 250,
-		}).notNull(),
+		}),
 		clientPhoneSnapshot: text("client_phone_snapshot", {
 			length: 15,
-		}).notNull(),
+		}),
 		clientLocationSnapshot: text("client_location_snapshot").notNull(),
+
+		clientContactNameSnapshot: text("client_contact_name_snapshot", {
+			length: 200,
+		}),
+		clientContactEmailSnapshot: text("client_contact_email_snapshot", {
+			length: 250,
+		}),
+		clientContactPhoneSnapshot: text("client_contact_phone_snapshot", {
+			length: 20,
+		}),
 
 		deviceBrandSnapshot: text("device_brand_snapshot", {
 			length: 50,
@@ -72,6 +88,7 @@ export const orders = sqliteTable(
 	(table) => [
 		index("orders_workspace_id_idx").on(table.workspaceId),
 		index("orders_client_id_idx").on(table.clientId),
+		index("orders_client_contact_id_idx").on(table.clientContactId),
 		index("orders_user_id_idx").on(table.userId),
 		index("orders_device_id_idx").on(table.deviceId),
 		index("orders_workspace_date_idx").on(table.workspaceId, table.createdAt),

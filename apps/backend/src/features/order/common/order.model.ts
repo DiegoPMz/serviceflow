@@ -50,6 +50,7 @@ export class Order {
 	private constructor(
 		public readonly id: string,
 		public readonly clientId: string,
+		public readonly clientContactId: string | null,
 		public readonly deviceId: string,
 		public readonly userId: string,
 		public readonly workspaceId: string,
@@ -59,9 +60,12 @@ export class Order {
 		public readonly folio: string,
 
 		public readonly clientNameSnapshot: string,
-		public readonly clientEmailSnapshot: string,
-		public readonly clientPhoneSnapshot: string,
+		public readonly clientEmailSnapshot: string | null,
+		public readonly clientPhoneSnapshot: string | null,
 		public readonly clientLocationSnapshot: string,
+		public readonly clientContactNameSnapshot: string | null,
+		public readonly clientContactEmailSnapshot: string | null,
+		public readonly clientContactPhoneSnapshot: string | null,
 		public readonly deviceBrandSnapshot: string,
 		public readonly deviceModelSnapshot: string,
 		public readonly deviceSerialNumberSnapshot: string,
@@ -139,6 +143,16 @@ export class Order {
 			return Result.failure(OrderErrors.ORDER_CLIENT_ID_REQUIRED);
 		}
 
+		if (
+			data.clientContactId !== null &&
+			(!data.clientContactNameSnapshot ||
+				data.clientContactNameSnapshot.trim().length < 1)
+		) {
+			return Result.failure(
+				OrderErrors.ORDER_CLIENT_CONTACT_NAME_SNAPSHOT_REQUIRED,
+			);
+		}
+
 		if (!data.observations || data.observations.trim().length < 1) {
 			return Result.failure(OrderErrors.ORDER_ISSUE_OBSERVATION_REQUIRED);
 		}
@@ -172,6 +186,7 @@ export class Order {
 			new Order(
 				ulid(),
 				data.clientId,
+				data.clientContactId,
 				data.deviceId,
 				data.userId,
 				data.workspaceId,
@@ -182,6 +197,9 @@ export class Order {
 				data.clientEmailSnapshot,
 				data.clientPhoneSnapshot,
 				data.clientLocationSnapshot,
+				data.clientContactNameSnapshot,
+				data.clientContactEmailSnapshot,
+				data.clientContactPhoneSnapshot,
 				data.deviceBrandSnapshot,
 				data.deviceModelSnapshot,
 				data.deviceSerialNumberSnapshot,
@@ -199,6 +217,7 @@ export class Order {
 		return new Order(
 			entity.id,
 			entity.clientId,
+			entity.clientContactId,
 			entity.deviceId,
 			entity.userId,
 			entity.workspaceId,
@@ -209,6 +228,9 @@ export class Order {
 			entity.clientEmailSnapshot,
 			entity.clientPhoneSnapshot,
 			entity.clientLocationSnapshot,
+			entity.clientContactNameSnapshot,
+			entity.clientContactEmailSnapshot,
+			entity.clientContactPhoneSnapshot,
 			entity.deviceBrandSnapshot,
 			entity.deviceModelSnapshot,
 			entity.deviceSerialNumberSnapshot,
@@ -225,6 +247,7 @@ export class Order {
 interface OrderReconstitute {
 	id: string;
 	clientId: string;
+	clientContactId: string | null;
 	deviceId: string;
 	userId: string;
 	workspaceId: string;
@@ -232,9 +255,12 @@ interface OrderReconstitute {
 	serviceType: OrderServiceType;
 	folio: string;
 	clientNameSnapshot: string;
-	clientEmailSnapshot: string;
-	clientPhoneSnapshot: string;
+	clientEmailSnapshot: string | null;
+	clientPhoneSnapshot: string | null;
 	clientLocationSnapshot: string;
+	clientContactNameSnapshot: string | null;
+	clientContactEmailSnapshot: string | null;
+	clientContactPhoneSnapshot: string | null;
 	deviceBrandSnapshot: string;
 	deviceModelSnapshot: string;
 	deviceSerialNumberSnapshot: string;

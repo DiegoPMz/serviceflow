@@ -5,6 +5,7 @@ import {
 	orderComponents,
 } from "@serviceflow/backend/shared/database";
 import { seedClient } from "@serviceflow/backend/shared/database/seeds/client.seeds";
+import { seedClientContact } from "@serviceflow/backend/shared/database/seeds/client-contact.seeds";
 import { seedDevice } from "@serviceflow/backend/shared/database/seeds/device.seeds";
 import { seedOrder } from "@serviceflow/backend/shared/database/seeds/order.seeds";
 import { seedUser } from "@serviceflow/backend/shared/database/seeds/user.seeds";
@@ -114,6 +115,8 @@ describe("Get-Order-Details Integration Tests", () => {
 				location: "CDMX",
 			});
 
+			expect(details.contact).toBeNull();
+
 			expect(details.device).toEqual({
 				brand: "Samsung",
 				model: "Galaxy S21",
@@ -123,6 +126,60 @@ describe("Get-Order-Details Integration Tests", () => {
 
 			expect(details.supplies).toEqual([]);
 			expect(details.hasDocument).toBe(false);
+		});
+	});
+
+	test("Should expose the contact snapshot when the order has one", async () => {
+		await runTestInTransaction(async (tx) => {
+			const base = await seedBase(tx);
+			const contact = await seedClientContact(tx, {
+				clientId: base.clientId,
+				name: "María López",
+				email: "maria@example.com",
+				phoneNumber: "+5215512345678",
+			});
+			const orderId = await seedOrder(tx, {
+				...base,
+				clientContactId: contact.id,
+				clientContactNameSnapshot: "María López",
+				clientContactEmailSnapshot: "maria@example.com",
+				clientContactPhoneSnapshot: "+5215512345678",
+			});
+
+			const result = await getOrderDetailsHandler({
+				query: { workspaceId: base.workspaceId, orderId },
+				orderRepository: OrderDrizzleRepository(tx),
+				userRepository: userDrizzleRepository(tx),
+			});
+
+			expect(result.isSuccess).toBe(true);
+			expect(result.value.contact).toEqual({
+				name: "María López",
+				email: "maria@example.com",
+				phoneNumber: "+5215512345678",
+			});
+		});
+	});
+
+	test("Should expose null contact and nullable client data for historical orders", async () => {
+		await runTestInTransaction(async (tx) => {
+			const base = await seedBase(tx);
+			const orderId = await seedOrder(tx, {
+				...base,
+				clientEmailSnapshot: null,
+				clientPhoneSnapshot: null,
+			});
+
+			const result = await getOrderDetailsHandler({
+				query: { workspaceId: base.workspaceId, orderId },
+				orderRepository: OrderDrizzleRepository(tx),
+				userRepository: userDrizzleRepository(tx),
+			});
+
+			expect(result.isSuccess).toBe(true);
+			expect(result.value.contact).toBeNull();
+			expect(result.value.client.email).toBeNull();
+			expect(result.value.client.phone).toBeNull();
 		});
 	});
 
