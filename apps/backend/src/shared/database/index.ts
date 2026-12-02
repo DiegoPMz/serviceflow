@@ -2,6 +2,7 @@ export * from "./client";
 export * from "./helpers";
 export * from "./schema/activity";
 export * from "./schema/client";
+export * from "./schema/client-contact";
 export * from "./schema/device";
 export * from "./schema/order";
 export * from "./schema/user";
