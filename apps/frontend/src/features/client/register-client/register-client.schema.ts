@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { EmailSchema, PhoneSchema } from "@/shared/schemas";
+import { EmailSchema, optionalText, PhoneSchema } from "@/shared/schemas";
 
 export const ClientNameSchema = v.pipe(
 	v.string("Nombre inválido."),
@@ -20,10 +20,21 @@ export const ClientLocationSchema = v.pipe(
 	v.maxLength(255, "Máximo 255 caracteres."),
 );
 
+/** Cadena vacía representa un dato no proporcionado en el formulario. */
+export const OptionalClientEmailSchema = optionalText(
+	ClientEmailSchema,
+	"Correo electrónico inválido.",
+);
+
+export const OptionalClientPhoneSchema = optionalText(
+	PhoneSchema,
+	"Ingresa un número de teléfono válido.",
+);
+
 export const RegisterClientSchema = v.object({
 	name: ClientNameSchema,
-	email: ClientEmailSchema,
-	phoneNumber: PhoneSchema,
+	email: OptionalClientEmailSchema,
+	phoneNumber: OptionalClientPhoneSchema,
 	location: ClientLocationSchema,
 });
 

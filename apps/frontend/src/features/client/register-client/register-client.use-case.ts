@@ -1,5 +1,6 @@
 import type { Eden } from "@/shared/http/client";
 import { normalizeEdenError } from "@/shared/lib/normalize-eden-error";
+import { toNullableString } from "@/shared/lib/to-nullable-string";
 import type { RegisterClientInput } from "./register-client.schema";
 
 export interface RegisterClientUseCaseInput {
@@ -21,8 +22,8 @@ export async function registerClient({
 		.workspaces({ workspaceId })
 		.clients.post({
 			name: clientData.name,
-			email: clientData.email,
-			phoneNumber: clientData.phoneNumber,
+			email: toNullableString(clientData.email),
+			phoneNumber: toNullableString(clientData.phoneNumber),
 			location: clientData.location,
 		});
 
