@@ -111,15 +111,9 @@ function RouteComponent() {
 	return (
 		<main className="px-4 py-6 sm:px-6 lg:px-8 relative">
 			<header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-				<div>
-					<p className="text-[11px] uppercase tracking-widest text-primary">
-						Captura de servicio
-					</p>
-
-					<h2 className="mt-1 text-3xl font-bold lg:text-4xl">
-						Orden de servicio
-					</h2>
-				</div>
+				<h2 className="mt-1 text-3xl font-bold lg:text-4xl">
+					Orden de servicio
+				</h2>
 			</header>
 
 			<form

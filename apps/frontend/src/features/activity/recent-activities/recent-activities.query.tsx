@@ -17,12 +17,6 @@ export function recentActivitiesQueryOptions(eden: Eden, props: Props) {
 	return queryOptions({
 		queryKey: recentActivitiesQueryKey(props.workspaceId),
 		queryFn: async (): Promise<RecentActivities> => {
-			if (import.meta.env.DEV) {
-				await new Promise<void>((resolve) => {
-					setTimeout(resolve, 1500);
-				});
-			}
-
 			const { data, error } = await eden.v1
 				.workspaces({ workspaceId: props.workspaceId })
 				.activities.get({ query: { limit: RECENT_ACTIVITIES_LIMIT } });

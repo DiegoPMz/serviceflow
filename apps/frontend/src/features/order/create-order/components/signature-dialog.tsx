@@ -1,4 +1,4 @@
-import { Check, Eraser, Trash2 } from "lucide-react";
+import { Check, Eraser } from "lucide-react";
 import {
 	type PointerEvent as ReactPointerEvent,
 	useEffect,

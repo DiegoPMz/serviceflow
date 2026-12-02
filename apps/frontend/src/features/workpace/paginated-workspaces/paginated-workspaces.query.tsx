@@ -1,5 +1,6 @@
 import {
 	infiniteQueryOptions,
+	useInfiniteQuery,
 	useSuspenseInfiniteQuery,
 } from "@tanstack/react-query";
 import type { Eden } from "@/shared/http/client";
@@ -50,4 +51,16 @@ export function useGetPaginatedWorkspaces(eden: Eden, props?: Props) {
 	return useSuspenseInfiniteQuery(
 		paginatedWorkspacesInfiniteQueryOptions({ ...props, eden }),
 	);
+}
+
+/**
+ * Variante no suspensa: permite renderizar estados de carga/error dentro de
+ * componentes que no deben bloquear el layout (por ejemplo, el workspace
+ * switcher).
+ */
+export function usePaginatedWorkspaces(eden: Eden, props?: Props) {
+	return useInfiniteQuery({
+		...paginatedWorkspacesInfiniteQueryOptions({ ...props, eden }),
+		retry: false,
+	});
 }

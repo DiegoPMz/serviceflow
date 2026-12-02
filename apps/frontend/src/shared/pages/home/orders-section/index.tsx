@@ -62,7 +62,7 @@ export function OrdersSection() {
 				)}
 			</div>
 
-			<Presence show={Boolean(data && data.items.length > 0)}>
+			<Presence show={Boolean(data && data.totalPages > 1)}>
 				{data ? <OrdersPagination pagination={data} /> : null}
 			</Presence>
 		</section>

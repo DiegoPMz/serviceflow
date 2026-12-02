@@ -2,6 +2,7 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { useEffect } from "react";
 import type { ClientListItem } from "@/features/client/paginated-clients";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
+import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
 	Dialog,
@@ -20,12 +21,14 @@ import {
 } from "@/shared/components/ui/field";
 import { Input } from "@/shared/components/ui/input";
 import type { Eden } from "@/shared/http/client";
-import { EmailSchema, PhoneSchema } from "@/shared/schemas";
+import { toNullableString } from "@/shared/lib/to-nullable-string";
 import { registerClientFormOptions, useAppForm } from "./register-client.form";
 import { useRegisterClient } from "./register-client.mutation";
 import {
 	ClientLocationSchema,
 	ClientNameSchema,
+	OptionalClientEmailSchema,
+	OptionalClientPhoneSchema,
 } from "./register-client.schema";
 
 export interface RegisterClientDialogProps {
@@ -58,8 +61,8 @@ export function RegisterClientDialog({
 			const client: ClientListItem = {
 				id: result.clientId,
 				name: value.name.trim(),
-				email: value.email.trim(),
-				phoneNumber: value.phoneNumber.trim(),
+				email: toNullableString(value.email),
+				phoneNumber: toNullableString(value.phoneNumber),
 				location: value.location.trim(),
 				ordersCount: 0,
 				lastOrder: null,
@@ -147,14 +150,22 @@ export function RegisterClientDialog({
 
 						<form.Field
 							name="phoneNumber"
-							validators={{ onChange: PhoneSchema }}
+							validators={{ onChange: OptionalClientPhoneSchema }}
 						>
 							{(field) => {
 								const hasError = field.state.meta.errors.length > 0;
 
 								return (
 									<Field data-invalid={hasError}>
-										<FieldLabel htmlFor={field.name}>Teléfono</FieldLabel>
+										<div className="flex items-center gap-1.5">
+											<FieldLabel htmlFor={field.name}>Teléfono</FieldLabel>
+											<Badge
+												variant={"outline"}
+												className="text-[10px] font-medium text-muted-foreground"
+											>
+												Opcional
+											</Badge>
+										</div>
 										<FieldContent>
 											<Input
 												id={field.name}
@@ -179,15 +190,27 @@ export function RegisterClientDialog({
 							}}
 						</form.Field>
 
-						<form.Field name="email" validators={{ onChange: EmailSchema }}>
+						<form.Field
+							name="email"
+							validators={{ onChange: OptionalClientEmailSchema }}
+						>
 							{(field) => {
 								const hasError = field.state.meta.errors.length > 0;
 
 								return (
 									<Field data-invalid={hasError}>
-										<FieldLabel htmlFor={field.name}>
-											Correo electrónico
-										</FieldLabel>
+										<div className="flex items-center gap-1.5">
+											<FieldLabel htmlFor={field.name}>
+												Correo electrónico
+											</FieldLabel>
+
+											<Badge
+												variant={"outline"}
+												className="text-[10px] font-medium text-muted-foreground"
+											>
+												Opcional
+											</Badge>
+										</div>
 										<FieldContent>
 											<Input
 												id={field.name}

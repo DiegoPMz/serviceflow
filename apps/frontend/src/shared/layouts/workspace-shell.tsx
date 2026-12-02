@@ -1,22 +1,16 @@
 import { Link, useParams, useRouteContext } from "@tanstack/react-router";
 import { cn } from "cn";
-import {
-	Building2,
-	ChevronDown,
-	Home,
-	MoreHorizontal,
-	Settings,
-	Users,
-} from "lucide-react";
+import { Home, MoreHorizontal, Settings, Users } from "lucide-react";
 import type { PropsWithChildren } from "react";
-import { useGetWorkspaceSummary } from "@/features/workpace/get-workspace-summary";
+import { WORKSPACE_ROLE_LABELS } from "@/features/workpace/common/workspace-role";
 import { AccountMenu } from "../components/account-menu";
-import { Avatar, AvatarFallback } from "../components/ui/avatar";
-import { Button } from "../components/ui/button";
 import { ThemeToggle } from "../components/ui/theme-toggle";
+import { WorkspaceSwitcher } from "../components/workspace-switcher";
+import { WorkspaceSwitcherMobile } from "../components/workspace-switcher-mobile";
 import { AccountDrawer } from "./account-drawer";
 import { MobileNavLink } from "./mobile-nav-link";
 import { SidebarLink } from "./sidebar-link";
+import { useWorkspaceContext, WorkspaceProvider } from "./workspace-context";
 
 export function WorkspaceShell({ children }: PropsWithChildren) {
 	const { eden } = useRouteContext({
@@ -27,17 +21,21 @@ export function WorkspaceShell({ children }: PropsWithChildren) {
 		from: "/_authenticated/workspace/$workspaceId",
 	});
 
-	const { data: workspace } = useGetWorkspaceSummary(eden, {
-		workspaceId,
-	});
+	return (
+		<WorkspaceProvider eden={eden} workspaceId={workspaceId}>
+			<WorkspaceShellFrame>{children}</WorkspaceShellFrame>
+		</WorkspaceProvider>
+	);
+}
 
+function WorkspaceShellFrame({ children }: PropsWithChildren) {
 	return (
 		<div className="relative h-screen overflow-hidden bg-background text-foreground antialiased">
 			<div className="mx-auto flex h-full max-w-360">
-				<DesktopSidebar workspaceName={workspace.name} />
+				<DesktopSidebar />
 
 				<div className="relative mb-18.25 min-w-0 flex-1 overflow-y-auto lg:mb-0">
-					<WorkspaceHeader workspaceName={workspace.name} />
+					<WorkspaceHeader />
 
 					{children}
 				</div>
@@ -52,16 +50,12 @@ export function WorkspaceShell({ children }: PropsWithChildren) {
 // Desktop sidebar
 // -----------------------------------------------------------------------------
 
-type WorkspaceSidebarProps = {
-	workspaceName: string;
-};
-
-function DesktopSidebar({ workspaceName }: WorkspaceSidebarProps) {
+function DesktopSidebar() {
 	return (
 		<aside className="hidden h-screen w-68 shrink-0 flex-col border-r border-sidebar-border bg-sidebar/50 px-5 py-6 text-sidebar-foreground lg:flex">
 			<WorkspaceBrand />
 
-			<WorkspaceSelector workspaceName={workspaceName} />
+			<WorkspaceSwitcher />
 
 			<SidebarNavigation />
 
@@ -70,18 +64,22 @@ function DesktopSidebar({ workspaceName }: WorkspaceSidebarProps) {
 	);
 }
 
-function WorkspaceBrand() {
+export function WorkspaceBrand() {
 	return (
 		<Link
 			to="/"
 			className="flex items-center gap-3 rounded-xl px-2"
 			aria-label="ServiceFlow - Inicio"
 		>
-			<div className="grid size-10 shrink-0 place-items-center rounded-[14px] bg-foreground text-background shadow-sm">
-				<span className="text-sm font-bold tracking-tight">SF</span>
+			<div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-card ring ring-border/70 md:size-9">
+				<img
+					src="/public/logo.v1.svg"
+					alt="ServiceFlow logo"
+					className="size-full object-cover"
+				/>
 			</div>
 
-			<div className="min-w-0">
+			<div className="min-w-0 hidden md:block">
 				<p className="truncate text-base font-semibold leading-none tracking-tight">
 					ServiceFlow
 				</p>
@@ -91,31 +89,6 @@ function WorkspaceBrand() {
 				</p>
 			</div>
 		</Link>
-	);
-}
-
-function WorkspaceSelector({ workspaceName }: WorkspaceSidebarProps) {
-	return (
-		<button
-			type="button"
-			className="mt-8 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
-		>
-			<span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sidebar-accent text-sidebar-accent-foreground">
-				<Building2 className="size-4 text-muted-foreground" />
-			</span>
-
-			<span className="min-w-0 flex-1">
-				<span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-					Workspace
-				</span>
-
-				<span className="mt-0.5 block truncate text-sm font-semibold">
-					{workspaceName}
-				</span>
-			</span>
-
-			<ChevronDown className="size-4 shrink-0 text-muted-foreground" />
-		</button>
 	);
 }
 
@@ -157,17 +130,19 @@ function SidebarNavigation() {
 }
 
 function SidebarAccount() {
+	const { workspace } = useWorkspaceContext();
+
 	return (
-		<div className="mt-auto grid h-auto place-content-center">
-			<AccountMenu className="w-full">
-				<div className="flex items-center gap-2">
+		<div className="mt-auto min-w-full">
+			<AccountMenu className="w-full border-t-0 border-l-0 border-r-0 border-border/70">
+				<div className="w-full flex items-center gap-2">
 					<div className="min-w-0 flex-1 text-left">
 						<p className="truncate text-sm font-semibold">
 							<AccountMenu.UserName />
 						</p>
 
 						<p className="mt-0.5 truncate text-xs text-muted-foreground">
-							Administración
+							{WORKSPACE_ROLE_LABELS[workspace.userRole]}
 						</p>
 					</div>
 
@@ -182,36 +157,23 @@ function SidebarAccount() {
 // Header
 // -----------------------------------------------------------------------------
 
-function WorkspaceHeader({ workspaceName }: WorkspaceSidebarProps) {
+function WorkspaceHeader() {
 	return (
-		<header className="sticky top-0 z-20 flex h-14 items-center border-b border-border bg-background/80 px-4 backdrop-blur-xl lg:px-8">
-			<MobileWorkspaceHeader workspaceName={workspaceName} />
+		<header className="sticky top-0 z-20 flex h-14 items-center border-b border-border bg-background/80 px-4 gap-2 backdrop-blur-xl lg:px-8 md:justify-between ">
+			<MobileWorkspaceHeader />
 
-			<div className="hidden flex-1 lg:block" />
-
-			<div className="flex shrink-0 items-center gap-1">
+			<div className="hidden shrink-0 items-center gap-1 lg:flex lg:w-full lg:justify-end">
 				<ThemeToggle />
 			</div>
 		</header>
 	);
 }
 
-function MobileWorkspaceHeader({ workspaceName }: WorkspaceSidebarProps) {
+function MobileWorkspaceHeader() {
 	return (
-		<div className="flex min-w-0 flex-1 items-center gap-2 lg:hidden">
-			<Avatar className="size-8 shrink-0">
-				<AvatarFallback className="bg-primary text-xs font-bold text-primary-foreground">
-					SF
-				</AvatarFallback>
-			</Avatar>
-
-			<Button type="button" variant="ghost" className="min-w-0 gap-2 px-2">
-				<span className="size-1.5 shrink-0 rounded-full bg-success" />
-
-				<span className="truncate text-sm font-medium">{workspaceName}</span>
-
-				<ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-			</Button>
+		<div className="flex min-w-0 flex-1 items-center justify-between gap-2 lg:hidden">
+			<WorkspaceBrand />
+			<WorkspaceSwitcherMobile />
 		</div>
 	);
 }

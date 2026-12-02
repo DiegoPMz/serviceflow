@@ -1,24 +1,12 @@
 import type { PaginatedWorkspacesDto } from "@serviceflow/backend/features/workspace/paginated-workspaces";
 import { Link, useRouteContext } from "@tanstack/react-router";
 import { cn } from "cn";
-import {
-	BriefcaseBusiness,
-	ChevronRight,
-	FileText,
-	Plus,
-	Printer,
-	Users,
-} from "lucide-react";
+import { ChevronRight, FileText, Plus, Printer, Users } from "lucide-react";
 import { useGetPaginatedWorkspaces } from "@/features/workpace/paginated-workspaces";
 import { MinimalHeader } from "@/shared/components/minimal-header";
-import {
-	Avatar,
-	AvatarFallback,
-	AvatarImage,
-} from "@/shared/components/ui/avatar";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
-import { SceneLayout } from "@/shared/layouts/scene-layout";
+import { getInitials } from "@/shared/lib/get-initials";
 
 export function WorkspacesPage() {
 	const { eden } = useRouteContext({ from: "/_authenticated/" });
@@ -30,18 +18,15 @@ export function WorkspacesPage() {
 	const isEmpty = allWorkspaces.length === 0;
 
 	return (
-		<SceneLayout>
+		<div className="flex flex-col">
 			<MinimalHeader />
 
 			<main className="relative mx-auto max-w-xl px-4 py-10 sm:px-6">
-				<div
-					className="mb-8"
-					style={{ animation: "rise 600ms cubic-bezier(0.32,0.72,0,1) both" }}
-				>
-					<p className="font-mono text-[11px] uppercase tracking-widest text-primary">
+				<div className="animate-rise mb-8">
+					<p className="text-[11px] uppercase tracking-widest text-primary">
 						Acceso
 					</p>
-					<h1 className="mt-1 font-display text-3xl font-bold">
+					<h1 className="mt-1 text-3xl font-bold">
 						{isEmpty
 							? "No tienes espacios de trabajo"
 							: "Selecciona un espacio de trabajo"}
@@ -56,10 +41,7 @@ export function WorkspacesPage() {
 				{isEmpty && <NoWorkspaces />}
 
 				{!isEmpty && (
-					<div
-						className="space-y-2"
-						style={{ animation: "rise 600ms cubic-bezier(0.32,0.72,0,1) both" }}
-					>
+					<div className="animate-rise space-y-2">
 						{allWorkspaces.map((ws) => (
 							<WorkspaceItem key={ws.id} ws={ws} />
 						))}
@@ -95,7 +77,7 @@ export function WorkspacesPage() {
 					</div>
 				)}
 			</main>
-		</SceneLayout>
+		</div>
 	);
 }
 
@@ -170,15 +152,18 @@ function WorkspaceItem({ ws }: { ws: PaginatedWorkspacesDto }) {
 				"group w-full h-fit p-4 items-center gap-4 transition-all active:scale-[0.99]",
 			)}
 		>
-			<Avatar size="sm">
-				<AvatarImage src={ws.logo ?? undefined} alt="Logo de la Empresa" />
-				<AvatarFallback className="bg-primary/50 text-primary-foreground">
-					<BriefcaseBusiness />
-				</AvatarFallback>
-			</Avatar>
+			<div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-card ring ring-border/70">
+				{ws.logo ? (
+					<img src={ws.logo} alt={ws.name} className="size-full object-cover" />
+				) : (
+					<span className="text-xs font-semibold text-muted-foreground">
+						{getInitials(ws.name)}
+					</span>
+				)}
+			</div>
 			<div className="min-w-0 flex-1">
-				<p className="truncate font-display text-sm font-semibold">{ws.name}</p>
-				<p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+				<p className="truncate text-sm font-semibold">{ws.name}</p>
+				<p className="mt-0.5 text-[11px] text-muted-foreground">
 					{ws.totalUsers} usuarios · {ws.totalClientes} clientes
 				</p>
 			</div>

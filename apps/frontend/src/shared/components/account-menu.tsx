@@ -75,6 +75,7 @@ export function AccountMenu({
 								"rounded-full",
 								children &&
 									"rounded-lg h-fit w-full flex items-center justify-start border border-border gap-2 p-2",
+								className,
 							)}
 						>
 							<Avatar>

@@ -173,7 +173,6 @@ export const ConsumablesSection = withForm({
 									<ChevronDown
 										className={cn(
 											"size-4 shrink-0 text-muted-foreground transition-transform duration-200",
-											consumablesOpen && "rotate-180",
 										)}
 									/>
 								</CollapsibleTrigger>
