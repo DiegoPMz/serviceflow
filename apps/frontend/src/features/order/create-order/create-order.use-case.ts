@@ -21,6 +21,9 @@ export async function createOrder({
 		.workspaces({ workspaceId })
 		.orders.post({
 			clientId: orderData.clientId,
+			clientContactId: orderData.clientContactId.trim()
+				? orderData.clientContactId
+				: null,
 			deviceId: orderData.deviceId,
 			serviceType: orderData.serviceType,
 			observations: orderData.observations,

@@ -25,6 +25,7 @@ export const { useAppForm, withForm, withFieldGroup } = createFormHook({
 
 export const createOrderDefaultValues: CreateOrderFormValues = {
 	clientId: "",
+	clientContactId: "",
 	deviceId: "",
 	serviceType: "" as CreateOrderFormValues["serviceType"],
 	observations: "",

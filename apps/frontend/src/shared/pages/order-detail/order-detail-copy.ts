@@ -26,6 +26,16 @@ export function getOrderClientCopyText(client: OrderDetails["client"]): string {
 	].join("\n");
 }
 
+export function getOrderContactCopyText(
+	contact: NonNullable<OrderDetails["contact"]>,
+): string {
+	return [
+		`Contacto: ${contact.name}`,
+		`Teléfono: ${contact.phoneNumber || "Sin teléfono"}`,
+		`Correo: ${contact.email || "Sin correo"}`,
+	].join("\n");
+}
+
 export function getOrderDeviceCopyText(device: OrderDetails["device"]): string {
 	return [
 		`Equipo: ${device.fullName || "Sin equipo"}`,
@@ -41,7 +51,7 @@ export function getOrderSuppliesCopyText(
 	supplies: OrderDetails["supplies"],
 ): string {
 	if (supplies.length === 0) {
-		return "Sin insumos registrados";
+		return "Sin consumibles registrados";
 	}
 
 	return supplies

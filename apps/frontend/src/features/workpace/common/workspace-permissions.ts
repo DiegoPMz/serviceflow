@@ -6,6 +6,7 @@ export type WorkspacePermissions = {
 	canChangeOrderStatus: boolean;
 	canInviteMembers: boolean;
 	canManageTeam: boolean;
+	canManageClientContacts: boolean;
 };
 
 export function getWorkspacePermissions(
@@ -20,6 +21,7 @@ export function getWorkspacePermissions(
 				canChangeOrderStatus: true,
 				canInviteMembers: true,
 				canManageTeam: true,
+				canManageClientContacts: true,
 			};
 
 		case "technician":
@@ -29,6 +31,7 @@ export function getWorkspacePermissions(
 				canChangeOrderStatus: true,
 				canInviteMembers: false,
 				canManageTeam: false,
+				canManageClientContacts: true,
 			};
 
 		case "viewer":
@@ -38,6 +41,7 @@ export function getWorkspacePermissions(
 				canChangeOrderStatus: false,
 				canInviteMembers: false,
 				canManageTeam: false,
+				canManageClientContacts: false,
 			};
 	}
 }

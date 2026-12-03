@@ -25,11 +25,11 @@ export function DetailCard({
 	return (
 		<Card
 			className={cn(
-				"ring-1 ring-border/70 shadow-none animate-rise",
+				"animate-rise gap-0 border-border/70 bg-card p-4 shadow-none sm:p-5",
 				className,
 			)}
 		>
-			<CardHeader className="flex flex-row items-start justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
+			<CardHeader className="flex flex-row items-start justify-between gap-3 px-0 pb-4 sm:pb-5">
 				<div className="min-w-0 space-y-1">
 					<CardTitle>{title}</CardTitle>
 
@@ -41,8 +41,8 @@ export function DetailCard({
 				{copyText !== undefined && <CopyButton text={copyText} />}
 			</CardHeader>
 
-			<CardContent className="px-4 pb-4 sm:px-5 sm:pb-5">
-				<div className="border-t border-border/70 pt-4">{children}</div>
+			<CardContent className="border-t border-border/70 px-0 pt-4 sm:grid-cols-2 sm:pt-5">
+				{children}
 			</CardContent>
 		</Card>
 	);

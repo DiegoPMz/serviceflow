@@ -5,6 +5,7 @@ import { Skeleton } from "@/shared/components/ui/skeleton";
 
 const SUMMARY_FIELDS = ["createdAt", "updatedAt", "createdBy", "serviceType"];
 const CLIENT_ROWS = ["name", "phone", "email", "location"];
+const CONTACT_ROWS = ["name", "phone", "email"];
 const DEVICE_ROWS = ["device", "serialNumber"];
 const SUPPLY_ROWS = ["first", "second", "third"];
 
@@ -18,21 +19,21 @@ function DetailCardSkeleton({
 	return (
 		<Card
 			className={cn(
-				"ring-1 ring-border/70 shadow-none animate-rise",
+				"animate-rise gap-0 border-border/70 bg-card p-4 shadow-none sm:p-5",
 				className,
 			)}
 		>
-			<CardHeader className="flex flex-row items-start justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
-				<div className="min-w-0 space-y-1.5">
+			<CardHeader className="flex flex-row items-start justify-between gap-3 px-0 pb-4 sm:pb-5">
+				<div className="min-w-0 space-y-1">
 					<Skeleton className="h-5 w-40" />
 					<Skeleton className="h-3 w-28" />
 				</div>
 
-				<Skeleton className="h-8 w-20 rounded-lg" />
+				<Skeleton className="h-8 w-16 shrink-0 rounded-md" />
 			</CardHeader>
 
-			<CardContent className="px-4 pb-4 sm:px-5 sm:pb-5">
-				<div className="border-t border-border/70 pt-4">{children}</div>
+			<CardContent className="border-t border-border/70 px-0 pt-4 sm:pt-5">
+				{children}
 			</CardContent>
 		</Card>
 	);
@@ -78,7 +79,14 @@ export function OrderDetailPageSkeleton() {
 										<Skeleton className="h-3 w-20" />
 									</div>
 
-									<Skeleton className="h-4 w-32 max-w-full" />
+									{field === "createdBy" ? (
+										<div className="flex min-w-0 items-center gap-2">
+											<Skeleton className="size-6 shrink-0 rounded-full" />
+											<Skeleton className="h-4 w-28 max-w-full" />
+										</div>
+									) : (
+										<Skeleton className="h-4 w-32 max-w-full" />
+									)}
 								</div>
 							))}
 						</div>
@@ -102,7 +110,7 @@ export function OrderDetailPageSkeleton() {
 					</div>
 				</DetailCardSkeleton>
 
-				{/* Cliente y equipo */}
+				{/* Cliente y persona de contacto */}
 				<div className="grid gap-4 xl:grid-cols-2">
 					<DetailCardSkeleton>
 						<div className="divide-y divide-border/60">
@@ -114,9 +122,51 @@ export function OrderDetailPageSkeleton() {
 
 					<DetailCardSkeleton>
 						<div className="divide-y divide-border/60">
+							{CONTACT_ROWS.map((row) => (
+								<DetailRowSkeleton key={row} />
+							))}
+						</div>
+					</DetailCardSkeleton>
+				</div>
+
+				{/* Equipo y consumibles */}
+				<div className="grid gap-4 xl:grid-cols-2">
+					<DetailCardSkeleton>
+						<div className="divide-y divide-border/60">
 							{DEVICE_ROWS.map((row) => (
 								<DetailRowSkeleton key={row} />
 							))}
+						</div>
+					</DetailCardSkeleton>
+
+					<DetailCardSkeleton>
+						<div className="rounded-lg border border-border/70 p-3">
+							<div className="flex items-center gap-3">
+								<Skeleton className="size-4 shrink-0" />
+
+								<div className="min-w-0 flex-1 space-y-1.5">
+									<Skeleton className="h-4 w-32" />
+									<Skeleton className="h-3 w-24" />
+								</div>
+
+								<Skeleton className="size-4 shrink-0" />
+							</div>
+
+							<div className="mt-3 divide-y divide-border/60 border-t border-border/70 pt-1">
+								{SUPPLY_ROWS.map((row) => (
+									<div
+										key={row}
+										className="flex min-w-0 items-center justify-between gap-3 py-3"
+									>
+										<div className="min-w-0 space-y-1.5">
+											<Skeleton className="h-4 w-40 max-w-full" />
+											<Skeleton className="h-3 w-24" />
+										</div>
+
+										<Skeleton className="h-5 w-16 shrink-0 rounded-full" />
+									</div>
+								))}
+							</div>
 						</div>
 					</DetailCardSkeleton>
 				</div>
@@ -127,38 +177,6 @@ export function OrderDetailPageSkeleton() {
 						<Skeleton className="h-4 w-full" />
 						<Skeleton className="h-4 w-11/12" />
 						<Skeleton className="h-4 w-3/4" />
-					</div>
-				</DetailCardSkeleton>
-
-				{/* Insumos y refacciones */}
-				<DetailCardSkeleton>
-					<div className="rounded-lg border border-border/70 p-3">
-						<div className="flex items-center gap-3">
-							<Skeleton className="size-4 shrink-0" />
-
-							<div className="min-w-0 flex-1 space-y-1.5">
-								<Skeleton className="h-4 w-32" />
-								<Skeleton className="h-3 w-24" />
-							</div>
-
-							<Skeleton className="size-4 shrink-0" />
-						</div>
-
-						<div className="mt-3 divide-y divide-border/60 border-t border-border/70 pt-1">
-							{SUPPLY_ROWS.map((row) => (
-								<div
-									key={row}
-									className="flex min-w-0 items-center justify-between gap-3 py-3"
-								>
-									<div className="min-w-0 space-y-1.5">
-										<Skeleton className="h-4 w-40 max-w-full" />
-										<Skeleton className="h-3 w-24" />
-									</div>
-
-									<Skeleton className="h-5 w-16 shrink-0 rounded-full" />
-								</div>
-							))}
-						</div>
 					</div>
 				</DetailCardSkeleton>
 			</div>

@@ -1,9 +1,18 @@
 import * as v from "valibot";
+import { optionalText } from "@/shared/schemas";
 
 export const OrderClientIdSchema = v.pipe(
 	v.string("Cliente inválido."),
 	v.trim(),
 	v.length(26, "Selecciona un cliente válido."),
+);
+
+export const OrderClientContactIdSchema = optionalText(
+	v.pipe(
+		v.string("Contacto inválido."),
+		v.length(26, "Selecciona un contacto válido."),
+	),
+	"Selecciona un contacto válido.",
 );
 
 export const OrderDeviceIdSchema = v.pipe(
@@ -77,6 +86,7 @@ export const OrderComponentSchema = v.object({
 
 export const CreateOrderSchema = v.object({
 	clientId: OrderClientIdSchema,
+	clientContactId: OrderClientContactIdSchema,
 	deviceId: OrderDeviceIdSchema,
 	serviceType: OrderServiceTypeSchema,
 	observations: OrderObservationsSchema,

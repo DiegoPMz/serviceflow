@@ -4,7 +4,7 @@ import {
 	CheckCircle2,
 	ChevronDown,
 	Clock3,
-	Cpu,
+	ContactRound,
 	FileDown,
 	Hash,
 	LockKeyhole,
@@ -12,6 +12,7 @@ import {
 	MapPin,
 	Package,
 	Phone,
+	Printer,
 	Share2,
 	UserRound,
 	Wrench,
@@ -35,16 +36,17 @@ import {
 } from "@/shared/components/ui/collapsible";
 import type { Eden } from "@/shared/http/client";
 import { formatRelativeTime } from "@/shared/lib/format-relative-time";
+import { getInitials } from "@/shared/lib/get-initials";
 import { ChangeOrderStatusDialog } from "./change-order-status-dialog";
 import { DetailCard } from "./detail-card";
 import { DetailRow } from "./detail-row";
 import {
-	getInitials,
 	getServiceTypeLabel,
 	getSupplyTypeLabel,
 } from "./order-detail.presentation";
 import {
 	getOrderClientCopyText,
+	getOrderContactCopyText,
 	getOrderDeviceCopyText,
 	getOrderObservationsCopyText,
 	getOrderSummaryCopyText,
@@ -92,17 +94,9 @@ export function OrderDetailPage({
 		<>
 			<main className="relative px-4 py-6 sm:px-6 lg:px-8">
 				<header className="mb-6 flex flex-wrap items-center justify-between gap-4">
-					<div className="flex min-w-0 items-center gap-3">
-						<div className="min-w-0">
-							<p className="text-[11px] uppercase tracking-widest text-primary">
-								Órdenes / Detalle
-							</p>
-
-							<h2 className="mt-1 truncate text-3xl font-bold lg:text-4xl">
-								Orden: {order.folio}
-							</h2>
-						</div>
-					</div>
+					<h2 className="mt-1 truncate text-3xl font-bold lg:text-4xl">
+						Orden: {order.folio}
+					</h2>
 
 					<div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
 						<Button
@@ -224,12 +218,16 @@ export function OrderDetailPage({
 							</div>
 
 							<aside className="min-w-0 border-t border-border/70 pt-5 xl:flex-2 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0">
-								<div className="flex items-center justify-between gap-3">
+								<div className="flex items-center gap-3">
 									<h3 className="text-sm font-semibold">Estado de la orden</h3>
 
 									<Badge
 										variant="outline"
-										className={cn("font-semibold", status.badgeClassName)}
+										className={cn(
+											"shrink-0 text-xs font-semibold",
+											status.badgeClassName,
+											"border-t-0 border-l-0 border-r-0",
+										)}
 									>
 										{status.label}
 									</Badge>
@@ -289,11 +287,11 @@ export function OrderDetailPage({
 						</div>
 					</DetailCard>
 
-					{/* Cliente y equipo */}
+					{/* Cliente y persona de contacto */}
 					<div className="grid gap-4 xl:grid-cols-2">
 						<DetailCard
 							title="Cliente"
-							description="Información de contacto del cliente."
+							description="Datos del cliente que solicitó el servicio."
 							copyText={getOrderClientCopyText(order.client)}
 						>
 							<div className="divide-y divide-border/60">
@@ -324,6 +322,49 @@ export function OrderDetailPage({
 						</DetailCard>
 
 						<DetailCard
+							title="Persona de contacto"
+							description="Contacto adicional registrado para esta orden."
+							copyText={
+								order.contact
+									? getOrderContactCopyText(order.contact)
+									: undefined
+							}
+						>
+							{order.contact ? (
+								<div className="divide-y divide-border/60">
+									<DetailRow
+										label="Nombre"
+										value={order.contact.name}
+										icon={<ContactRound className="size-3.5" />}
+									/>
+
+									<DetailRow
+										label="Teléfono"
+										value={order.contact.phoneNumber || "Sin teléfono"}
+										icon={<Phone className="size-3.5" />}
+									/>
+
+									<DetailRow
+										label="Correo"
+										value={order.contact.email || "Sin correo"}
+										icon={<Mail className="size-3.5" />}
+									/>
+								</div>
+							) : (
+								<div className="text-center">
+									<p className="text-sm font-medium">Sin persona de contacto</p>
+
+									<p className="mt-0.5 text-xs text-muted-foreground">
+										Esta orden se registró sin un contacto adicional.
+									</p>
+								</div>
+							)}
+						</DetailCard>
+					</div>
+
+					{/* Equipo y consumibles */}
+					<div className="grid gap-4 xl:grid-cols-2">
+						<DetailCard
 							title="Equipo"
 							description="Dispositivo asociado a la orden de servicio."
 							copyText={getOrderDeviceCopyText(order.device)}
@@ -332,7 +373,7 @@ export function OrderDetailPage({
 								<DetailRow
 									label="Dispositivo"
 									value={order.device.fullName || "Sin equipo"}
-									icon={<Cpu className="size-3.5" />}
+									icon={<Printer className="size-3.5" />}
 								/>
 
 								<DetailRow
@@ -341,6 +382,74 @@ export function OrderDetailPage({
 									icon={<Hash className="size-3.5" />}
 								/>
 							</div>
+						</DetailCard>
+						{/* Consumibles y refacciones */}
+						<DetailCard
+							title="Consumibles y refacciones"
+							description="Consumibles, refacciones y otros componentes utilizados."
+							copyText={getOrderSuppliesCopyText(order.supplies)}
+						>
+							{order.supplies.length === 0 ? (
+								<div className="flex items-center gap-3 rounded-lg border border-dashed border-border/80 bg-muted/20 p-3">
+									<Package className="size-5 shrink-0 text-muted-foreground" />
+
+									<p className="text-sm text-muted-foreground">
+										Esta orden no tiene consumibles registrados.
+									</p>
+								</div>
+							) : (
+								<Collapsible className="rounded-lg border border-border/70">
+									<CollapsibleTrigger className="flex w-full items-center justify-between gap-3 rounded-lg p-3 text-left transition-colors hover:bg-muted/40">
+										<div className="flex min-w-0 items-center gap-3">
+											<Package className="size-4 shrink-0 text-muted-foreground" />
+
+											<div className="min-w-0">
+												<p className="text-sm font-medium">
+													Consumibles utilizados
+												</p>
+
+												<p className="text-xs text-muted-foreground">
+													{order.supplies.length}{" "}
+													{order.supplies.length === 1
+														? "consumible registrado"
+														: "consumibles registrados"}
+												</p>
+											</div>
+										</div>
+
+										<ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+									</CollapsibleTrigger>
+
+									<CollapsibleContent className="border-t border-border/70 px-3">
+										<ul className="divide-y divide-border/60">
+											{order.supplies.map((supply) => (
+												<li
+													key={supply.id}
+													className="flex min-w-0 items-center justify-between gap-3 py-3"
+												>
+													<div className="min-w-0">
+														<p className="min-w-0 wrap-break-word text-sm font-medium">
+															{supply.name}
+														</p>
+
+														<p className="mt-0.5 text-xs text-muted-foreground">
+															{supply.quantity}{" "}
+															{supply.quantity === 1 ? "unidad" : "unidades"}
+															{supply.partNumber
+																? ` · ${supply.partNumber}`
+																: ""}
+														</p>
+													</div>
+
+													<Badge variant="outline" className="font-normal">
+														{getSupplyTypeLabel(supply.type)}
+													</Badge>
+												</li>
+											))}
+										</ul>
+									</CollapsibleContent>
+								</Collapsible>
+							)}
 						</DetailCard>
 					</div>
 
@@ -362,74 +471,6 @@ export function OrderDetailPage({
 									No se registraron notas adicionales para esta orden.
 								</p>
 							</div>
-						)}
-					</DetailCard>
-
-					{/* Insumos y refacciones */}
-					<DetailCard
-						title="Insumos y refacciones"
-						description="Insumos, refacciones y otros componentes utilizados."
-						copyText={getOrderSuppliesCopyText(order.supplies)}
-					>
-						{order.supplies.length === 0 ? (
-							<div className="flex items-center gap-3 rounded-lg border border-dashed border-border/80 bg-muted/20 p-3">
-								<Package className="size-5 shrink-0 text-muted-foreground" />
-
-								<p className="text-sm text-muted-foreground">
-									Esta orden no tiene insumos registrados.
-								</p>
-							</div>
-						) : (
-							<Collapsible className="rounded-lg border border-border/70">
-								<CollapsibleTrigger className="flex w-full items-center justify-between gap-3 rounded-lg p-3 text-left transition-colors hover:bg-muted/40">
-									<div className="flex min-w-0 items-center gap-3">
-										<Package className="size-4 shrink-0 text-muted-foreground" />
-
-										<div className="min-w-0">
-											<p className="text-sm font-medium">Insumos utilizados</p>
-
-											<p className="text-xs text-muted-foreground">
-												{order.supplies.length}{" "}
-												{order.supplies.length === 1
-													? "insumo registrado"
-													: "insumos registrados"}
-											</p>
-										</div>
-									</div>
-
-									<ChevronDown className="size-4 shrink-0 text-muted-foreground" />
-								</CollapsibleTrigger>
-
-								<CollapsibleContent className="border-t border-border/70 px-3">
-									<ul className="divide-y divide-border/60">
-										{order.supplies.map((supply) => (
-											<li
-												key={supply.id}
-												className="flex min-w-0 items-center justify-between gap-3 py-3"
-											>
-												<div className="min-w-0">
-													<p className="min-w-0 wrap-break-word text-sm font-medium">
-														{supply.name}
-													</p>
-
-													<p className="mt-0.5 text-xs text-muted-foreground">
-														{supply.quantity}{" "}
-														{supply.quantity === 1 ? "unidad" : "unidades"}
-														{supply.partNumber ? ` · ${supply.partNumber}` : ""}
-													</p>
-												</div>
-
-												<Badge
-													variant="secondary"
-													className="shrink-0 font-normal"
-												>
-													{getSupplyTypeLabel(supply.type)}
-												</Badge>
-											</li>
-										))}
-									</ul>
-								</CollapsibleContent>
-							</Collapsible>
 						)}
 					</DetailCard>
 				</div>

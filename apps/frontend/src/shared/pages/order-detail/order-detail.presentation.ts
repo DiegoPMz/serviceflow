@@ -12,7 +12,7 @@ export const SERVICE_TYPE_LABELS: Record<OrderServiceType, string> = {
 };
 
 const SUPPLY_TYPE_LABELS: Record<OrderSupply["type"], string> = {
-	supply: "Insumo",
+	supply: "Consumible",
 	replacement_part: "Refacción",
 	other: "Otro",
 };

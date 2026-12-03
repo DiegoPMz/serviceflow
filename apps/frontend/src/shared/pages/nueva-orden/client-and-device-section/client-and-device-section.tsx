@@ -1,8 +1,10 @@
 import { useSelector } from "@tanstack/react-form";
-import { SquareDashedMousePointerIcon } from "lucide-react";
+import { ChevronDown, SquareDashedMousePointerIcon } from "lucide-react";
 import { useState } from "react";
 import type { ClientListItem } from "@/features/client/paginated-clients";
 import { RegisterClientDialog } from "@/features/client/register-client";
+import type { ClientContactListItem } from "@/features/client-contact/paginated-client-contact";
+import { RegisterClientContactDialog } from "@/features/client-contact/register-client-contact";
 import type { DeviceListItem } from "@/features/device/paginated-devices";
 import { RegisterDeviceDialog } from "@/features/device/register-device";
 import {
@@ -10,6 +12,13 @@ import {
 	withForm,
 } from "@/features/order/create-order";
 import { IconContainer } from "@/shared/components/icon-container";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "@/shared/components/ui/collapsible";
 import {
 	Field,
 	FieldContent,
@@ -19,6 +28,8 @@ import {
 import type { Eden } from "@/shared/http/client";
 import { BentoSection } from "../bento-section";
 import { ClientsComboBox } from "./client-combo-box";
+import { ClientContactsComboBox } from "./client-contact-combo-box";
+import { ClientContactSummary } from "./client-contact-summary";
 import { ClientSummary } from "./client-summary";
 import { DevicesComboBox } from "./device-combo-box";
 import { DeviceSummary } from "./device-summary";
@@ -37,6 +48,10 @@ export const ClientAndDeviceSection = withForm({
 	render: ({ form, workspaceId, eden, onCreateClient, onCreateDevice }) => {
 		const clientId = useSelector(form.store, (state) => state.values.clientId);
 		const deviceId = useSelector(form.store, (state) => state.values.deviceId);
+		const clientContactId = useSelector(
+			form.store,
+			(state) => state.values.clientContactId,
+		);
 
 		const [clientsById, setClientsById] = useState<
 			Record<string, ClientListItem>
@@ -44,15 +59,22 @@ export const ClientAndDeviceSection = withForm({
 		const [devicesById, setDevicesById] = useState<
 			Record<string, DeviceListItem>
 		>({});
+		const [clientContactsById, setClientContactsById] = useState<
+			Record<string, ClientContactListItem>
+		>({});
 
 		const selectedClient = clientsById[clientId] ?? null;
 		const selectedDevice = devicesById[deviceId] ?? null;
+		const selectedClientContact = clientContactsById[clientContactId] ?? null;
 
 		const [showClientDialog, setShowClientDialog] = useState(false);
 		const [showDeviceDialog, setShowDeviceDialog] = useState(false);
+		const [showClientContactDialog, setShowClientContactDialog] =
+			useState(false);
 
 		function handleSelectClient(client: ClientListItem | null) {
 			form.setFieldValue("clientId", client?.id ?? "");
+			form.setFieldValue("clientContactId", "");
 			form.setFieldValue("deviceId", "");
 			form.setFieldValue("components", []);
 			form.setFieldValue("photoFile", null);
@@ -62,6 +84,17 @@ export const ClientAndDeviceSection = withForm({
 				setClientsById((current) => ({
 					...current,
 					[client.id]: client,
+				}));
+			}
+		}
+
+		function handleSelectClientContact(contact: ClientContactListItem | null) {
+			form.setFieldValue("clientContactId", contact?.id ?? "");
+
+			if (contact) {
+				setClientContactsById((current) => ({
+					...current,
+					[contact.id]: contact,
 				}));
 			}
 		}
@@ -123,7 +156,63 @@ export const ClientAndDeviceSection = withForm({
 								</Field>
 							)}
 						</form.Field>
+						{/**/}
 
+						<form.Field name="clientContactId">
+							{() => (
+								<Field className="min-w-0 sm:col-span-1">
+									<Collapsible defaultOpen={false} className="w-full">
+										<CollapsibleTrigger
+											render={
+												<Button
+													type="button"
+													variant="ghost"
+													size="sm"
+													disabled={!clientId}
+													className="group ring ring-border/70 h-10 w-full justify-start gap-2 px-2"
+												>
+													<span>Persona de contacto</span>
+
+													<Badge
+														variant="outline"
+														className="text-[10px] font-medium text-muted-foreground"
+													>
+														Opcional
+													</Badge>
+
+													<ChevronDown className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+												</Button>
+											}
+										/>
+
+										{clientId && (
+											<CollapsibleContent className="pt-3">
+												<FieldContent className="w-full">
+													<ClientContactsComboBox
+														eden={eden}
+														workspaceId={workspaceId}
+														clientId={clientId}
+														selectedContact={selectedClientContact}
+														onSelect={handleSelectClientContact}
+														onCreateContact={() =>
+															setShowClientContactDialog(true)
+														}
+													/>
+												</FieldContent>
+											</CollapsibleContent>
+										)}
+
+										{clientId && selectedClientContact && (
+											<div className="pt-3">
+												<ClientContactSummary contact={selectedClientContact} />
+											</div>
+										)}
+									</Collapsible>
+								</Field>
+							)}
+						</form.Field>
+
+						{/**/}
 						<form.Field
 							name="deviceId"
 							validators={{
@@ -201,6 +290,17 @@ export const ClientAndDeviceSection = withForm({
 						open={showDeviceDialog}
 						onOpenChange={setShowDeviceDialog}
 						onRegistered={handleSelectDevice}
+					/>
+				)}
+
+				{clientId && (
+					<RegisterClientContactDialog
+						eden={eden}
+						workspaceId={workspaceId}
+						clientId={clientId}
+						open={showClientContactDialog}
+						onOpenChange={setShowClientContactDialog}
+						onRegistered={handleSelectClientContact}
 					/>
 				)}
 			</>

@@ -62,6 +62,7 @@ function RouteComponent() {
 					eden,
 					orderData: {
 						clientId: value.clientId,
+						clientContactId: value.clientContactId,
 						deviceId: value.deviceId,
 						serviceType: value.serviceType,
 						observations: value.observations,
