@@ -22,7 +22,7 @@ export function ClientDevicesSectionSkeleton({
 					<Skeleton className="h-3 w-48 max-w-full" />
 				</div>
 
-				<Skeleton className="h-5 w-9 shrink-0 rounded-full" />
+				<Skeleton className="h-8 w-24 shrink-0 rounded-md" />
 			</CardHeader>
 
 			{/* Search */}
@@ -39,11 +39,6 @@ export function ClientDevicesSectionSkeleton({
 						</li>
 					))}
 				</ul>
-
-				{/* Pagination */}
-				<div className="flex justify-center pt-2">
-					<Skeleton className="h-8 w-28 rounded-md" />
-				</div>
 			</CardContent>
 		</Card>
 	);

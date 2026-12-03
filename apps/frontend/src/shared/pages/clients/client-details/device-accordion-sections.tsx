@@ -100,7 +100,7 @@ export function DeviceComponentsSection({
 				</>
 			) : (
 				<ClientDetailEmptyState
-					icon={<Package />}
+					icon={Package}
 					title="Sin componentes"
 					description="Este dispositivo todavía no tiene componentes de servicio asociados."
 				/>
@@ -210,7 +210,7 @@ export function DeviceOrdersSection({
 				</>
 			) : (
 				<ClientDetailEmptyState
-					icon={<ClipboardList />}
+					icon={ClipboardList}
 					title="Sin órdenes"
 					description="Este dispositivo todavía no tiene órdenes de servicio."
 				/>

@@ -11,7 +11,7 @@ export const Route = createFileRoute(
 function RouteComponent() {
 	return (
 		<ClientDetailEmptyState
-			icon={<MousePointerClick />}
+			icon={MousePointerClick}
 			description="Elige un cliente del directorio para ver su contacto, dispositivos y órdenes."
 			title="Selecciona un cliente"
 		/>

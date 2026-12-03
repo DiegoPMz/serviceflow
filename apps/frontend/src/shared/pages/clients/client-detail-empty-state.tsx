@@ -1,20 +1,23 @@
+import { ContactRound, type LucideIcon } from "lucide-react";
+import { IconContainer } from "@/shared/components/icon-container";
+
 export function ClientDetailEmptyState({
-	icon,
 	title,
 	description,
+	icon: Icon = ContactRound,
 }: {
-	icon: React.ReactNode;
 	title: string;
 	description: string;
+	icon?: LucideIcon;
 }) {
 	return (
-		<div className="animate-rise grid min-h-32 place-items-center rounded-lg border-2 border-dashed border-border/70 p-5 text-center">
+		<div className="animate-rise grid min-h-32 place-items-center text-center">
 			<div>
-				<div className="mx-auto grid size-9 place-items-center text-muted-foreground [&_svg]:size-6">
-					{icon}
+				<div className="flex justify-center">
+					<IconContainer icon={Icon} />
 				</div>
 
-				<p className="mt-2 text-sm font-semibold">{title}</p>
+				<p className="mt-2 text-sm font-medium">{title}</p>
 
 				<p className="mx-auto mt-1 max-w-xs text-xs text-muted-foreground">
 					{description}

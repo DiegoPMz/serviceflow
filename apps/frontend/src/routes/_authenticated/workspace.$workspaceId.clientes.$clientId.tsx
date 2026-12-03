@@ -7,6 +7,8 @@ import {
 } from "@/features/client/client-details";
 import { ApiError } from "@/shared/lib/api-error";
 import {
+	ClientContactsSection,
+	ClientContactsSectionSkeleton,
 	ClientDetailsCard,
 	ClientDetailsCardSkeleton,
 	ClientDetailsLayout,
@@ -47,6 +49,7 @@ export const Route = createFileRoute(
 	pendingComponent: () => (
 		<ClientDetailsLayoutSkeleton>
 			<ClientDetailsCardSkeleton />
+			<ClientContactsSectionSkeleton />
 			<ClientDevicesSectionSkeleton />
 		</ClientDetailsLayoutSkeleton>
 	),
@@ -65,6 +68,12 @@ function RouteComponent() {
 	return (
 		<ClientDetailsLayout workspaceId={workspaceId}>
 			<ClientDetailsCard client={client} />
+
+			<ClientContactsSection
+				eden={eden}
+				workspaceId={workspaceId}
+				clientId={clientId}
+			/>
 
 			<ClientDevicesSection
 				eden={eden}

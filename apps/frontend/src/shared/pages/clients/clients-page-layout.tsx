@@ -15,13 +15,7 @@ export function ClientsPageLayout({
 	return (
 		<main className="relative min-w-0 px-4 py-6 sm:px-6 lg:px-8">
 			<header className="mb-6 flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-end-safe">
-				<div>
-					<p className="text-[11px] uppercase tracking-widest text-primary">
-						Consulta y administra los clientes de tu espacio
-					</p>
-
-					<h2 className="mt-1 text-3xl font-bold lg:text-4xl">Clientes</h2>
-				</div>
+				<h2 className="mt-1 text-3xl font-bold lg:text-4xl">Clientes</h2>
 
 				<RegisterClientButton
 					className="hidden xl:flex"

@@ -1,7 +1,7 @@
-import { Search, X } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import { useState } from "react";
 import { useGetPaginatedDevices } from "@/features/device/paginated-devices";
-import { Badge } from "@/shared/components/ui/badge";
+import { RegisterDeviceDialog } from "@/features/device/register-device";
 import { Button } from "@/shared/components/ui/button";
 import {
 	Card,
@@ -11,6 +11,7 @@ import {
 } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import type { Eden } from "@/shared/http/client";
+import { useWorkspaceContext } from "@/shared/layouts/workspace-context";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { ClientDevicesSectionSkeleton } from "./client-devices-section-skeleton";
 import {
@@ -32,7 +33,9 @@ export function ClientDevicesSection({
 	workspaceId,
 	clientId,
 }: ClientDevicesSectionProps) {
+	const { permissions } = useWorkspaceContext();
 	const [search, setSearch] = useState("");
+	const [createOpen, setCreateOpen] = useState(false);
 
 	const debouncedSearch = useDebouncedValue(search, 300);
 	const normalizedSearch = debouncedSearch.trim();
@@ -58,20 +61,18 @@ export function ClientDevicesSection({
 		void devicesQuery.fetchNextPage();
 	};
 
-	const shouldAllowSearch =
-		devicesQuery.hasNextPage || devicesQuery.hasPreviousPage;
-
 	if (devicesQuery.isPending) {
 		return <ClientDevicesSectionSkeleton />;
 	}
 
 	return (
 		<Card className="animate-rise min-w-0 gap-0 border-border/70 bg-card p-4 shadow-none sm:p-5">
-			<ClientDevicesHeader deviceCount={devices.length} />
+			<ClientDevicesHeader
+				canCreate={permissions.canCreateClients}
+				onCreate={() => setCreateOpen(true)}
+			/>
 
-			{shouldAllowSearch && (
-				<ClientDevicesSearch value={search} onChange={setSearch} />
-			)}
+			<ClientDevicesSearch value={search} onChange={setSearch} />
 
 			{devicesQuery.isError && devices.length === 0 ? (
 				<ClientDevicesError onRetry={handleRetry} />
@@ -99,11 +100,25 @@ export function ClientDevicesSection({
 					)}
 				</CardContent>
 			)}
+
+			<RegisterDeviceDialog
+				open={createOpen}
+				onOpenChange={setCreateOpen}
+				workspaceId={workspaceId}
+				clientId={clientId}
+				eden={eden}
+			/>
 		</Card>
 	);
 }
 
-function ClientDevicesHeader({ deviceCount }: { deviceCount: number }) {
+function ClientDevicesHeader({
+	canCreate,
+	onCreate,
+}: {
+	canCreate: boolean;
+	onCreate: () => void;
+}) {
 	return (
 		<CardHeader className="flex flex-row items-center justify-between gap-3 px-0 pb-4 sm:pb-5">
 			<div className="space-y-1">
@@ -114,9 +129,12 @@ function ClientDevicesHeader({ deviceCount }: { deviceCount: number }) {
 				</p>
 			</div>
 
-			<Badge variant="outline" className="tabular-nums">
-				{deviceCount}
-			</Badge>
+			{canCreate && (
+				<Button variant="secondary" size="sm" onClick={onCreate}>
+					<Plus className="size-3.5" />
+					Agregar
+				</Button>
+			)}
 		</CardHeader>
 	);
 }

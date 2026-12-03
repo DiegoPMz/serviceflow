@@ -1,3 +1,6 @@
+export * from "./client-contact-item";
+export * from "./client-contacts-section";
+export * from "./client-contacts-section-skeleton";
 export * from "./client-detail-field";
 export * from "./client-details-card";
 export * from "./client-details-card-skeleton";

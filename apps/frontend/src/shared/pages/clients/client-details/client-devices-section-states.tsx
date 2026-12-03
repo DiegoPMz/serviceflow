@@ -43,7 +43,7 @@ export function ClientDevicesEmpty({
 	return (
 		<div
 			className={cn(
-				"flex flex-col items-center justify-center rounded-lg border border-border border-dashed px-4 py-10 text-center",
+				"animate-rise flex min-h-32 flex-col items-center justify-center  text-center",
 				className,
 			)}
 		>
