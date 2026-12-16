@@ -59,18 +59,13 @@ export const ORDER_PHOTO_MIME_TYPES = [
 	"image/png",
 	"image/jpeg",
 	"image/webp",
-	"image/gif",
 ] as const;
 
 export const OrderPhotoFileSchema = v.pipe(
 	v.instance(File, "Agrega una fotografía del equipo."),
 	v.check(
 		(file) => (ORDER_PHOTO_MIME_TYPES as readonly string[]).includes(file.type),
-		"Selecciona una imagen JPG, PNG, WEBP o GIF.",
-	),
-	v.check(
-		(file) => file.size <= MAX_ORDER_PHOTO_SIZE,
-		"La imagen no puede superar 1 MB.",
+		"Selecciona una imagen JPG, PNG o WEBP.",
 	),
 );
 

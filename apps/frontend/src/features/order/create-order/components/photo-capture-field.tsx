@@ -8,7 +8,6 @@ import {
 	Upload,
 } from "lucide-react";
 import { type PropsWithChildren, useEffect, useRef, useState } from "react";
-import * as v from "valibot";
 import { Button } from "@/shared/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/shared/components/ui/field";
 import {
@@ -17,10 +16,9 @@ import {
 	PopoverTrigger,
 } from "@/shared/components/ui/popover";
 import { useFieldContext } from "../create-order.form";
-import {
-	ORDER_PHOTO_MIME_TYPES,
-	OrderPhotoFileSchema,
-} from "../create-order.schema";
+import { optimizeOrderPhoto } from "../create-order.photo-file";
+import { ORDER_PHOTO_MIME_TYPES } from "../create-order.schema";
+import { CameraCaptureDialog } from "./camera-capture-dialog";
 
 export function PhotoCaptureField() {
 	const field = useFieldContext<File | null>();
@@ -29,10 +27,11 @@ export function PhotoCaptureField() {
 	const errors = useSelector(field.store, (state) => state.meta.errors);
 	const isTouched = useSelector(field.store, (state) => state.meta.isTouched);
 
-	const cameraInputRef = useRef<HTMLInputElement>(null);
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 	const [photoError, setPhotoError] = useState<string | null>(null);
+	const [cameraOpen, setCameraOpen] = useState(false);
+	const [isOptimizing, setIsOptimizing] = useState(false);
 
 	const [photoActionsOpen, setPhotoActionsOpen] = useState(false);
 
@@ -50,25 +49,34 @@ export function PhotoCaptureField() {
 
 	const hasError = Boolean(photoError) || (isTouched && errors.length > 0);
 
+	async function acceptFile(file: File | null) {
+		if (!file) return;
+
+		setIsOptimizing(true);
+		setPhotoError(null);
+
+		try {
+			const optimized = await optimizeOrderPhoto(file);
+
+			field.handleChange(optimized);
+			field.handleBlur();
+		} catch (cause) {
+			setPhotoError(
+				cause instanceof Error
+					? cause.message
+					: "No se pudo procesar la imagen.",
+			);
+		} finally {
+			setIsOptimizing(false);
+		}
+	}
+
 	function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
 		const input = event.currentTarget;
 		const file = input.files?.[0] ?? null;
 		input.value = "";
 
-		if (!file) return;
-
-		const result = v.safeParse(OrderPhotoFileSchema, file);
-
-		if (!result.success) {
-			setPhotoError(
-				result.issues[0]?.message ?? "Selecciona una imagen válida.",
-			);
-			return;
-		}
-
-		setPhotoError(null);
-		field.handleChange(file);
-		field.handleBlur();
+		acceptFile(file);
 	}
 
 	function removePhoto() {
@@ -122,9 +130,10 @@ export function PhotoCaptureField() {
 											variant="ghost"
 											size="sm"
 											className="w-full justify-start"
+											disabled={isOptimizing}
 											onClick={() => {
 												setPhotoActionsOpen(false);
-												cameraInputRef.current?.click();
+												setCameraOpen(true);
 											}}
 										>
 											<Camera className="size-4" />
@@ -136,6 +145,7 @@ export function PhotoCaptureField() {
 											variant="ghost"
 											size="sm"
 											className="w-full justify-start"
+											disabled={isOptimizing}
 											onClick={() => {
 												setPhotoActionsOpen(false);
 												fileInputRef.current?.click();
@@ -184,7 +194,7 @@ export function PhotoCaptureField() {
 								<ImagePlus className="size-6" />
 							</div>
 							<span className="mt-2 text-[11px]  text-muted-foreground">
-								JPG, PNG, WEBP o GIF · máximo 1 MB
+								JPG, PNG o WEBP · máximo 1 MB
 							</span>
 						</div>
 
@@ -194,7 +204,8 @@ export function PhotoCaptureField() {
 								variant="outline"
 								size="lg"
 								className="w-full"
-								onClick={() => cameraInputRef.current?.click()}
+								disabled={isOptimizing}
+								onClick={() => setCameraOpen(true)}
 							>
 								<Camera />
 								Tomar foto
@@ -205,6 +216,7 @@ export function PhotoCaptureField() {
 								size="lg"
 								variant="outline"
 								className="w-full"
+								disabled={isOptimizing}
 								onClick={() => fileInputRef.current?.click()}
 							>
 								<Upload /> Elegir archivo
@@ -219,7 +231,8 @@ export function PhotoCaptureField() {
 								variant="ghost"
 								size="sm"
 								className="w-full justify-start"
-								onClick={() => cameraInputRef.current?.click()}
+								disabled={isOptimizing}
+								onClick={() => setCameraOpen(true)}
 							>
 								<Camera />
 								Tomar foto
@@ -231,6 +244,7 @@ export function PhotoCaptureField() {
 									size="sm"
 									variant="ghost"
 									className="w-full justify-start"
+									disabled={isOptimizing}
 									onClick={() => fileInputRef.current?.click()}
 								>
 									<Upload /> Elegir archivo
@@ -242,25 +256,28 @@ export function PhotoCaptureField() {
 			)}
 
 			<input
-				ref={cameraInputRef}
-				type="file"
-				accept={ORDER_PHOTO_MIME_TYPES.join(",")}
-				capture="environment"
-				tabIndex={-1}
-				aria-hidden="true"
-				className="sr-only"
-				onChange={handleFileChange}
-			/>
-
-			<input
 				ref={fileInputRef}
 				type="file"
 				accept={ORDER_PHOTO_MIME_TYPES.join(",")}
 				tabIndex={-1}
 				aria-hidden="true"
 				className="sr-only"
+				disabled={isOptimizing}
 				onChange={handleFileChange}
 			/>
+
+			<CameraCaptureDialog
+				open={cameraOpen}
+				onOpenChange={setCameraOpen}
+				onCapture={acceptFile}
+				onFallback={() => fileInputRef.current?.click()}
+			/>
+
+			{isOptimizing && (
+				<p role="status" className="text-xs text-muted-foreground">
+					Optimizando imagen…
+				</p>
+			)}
 
 			{photoError ? (
 				<p role="alert" className="text-xs text-destructive">
@@ -300,7 +317,7 @@ function DesktopActions({
 									<ImagePlus className="size-6" />
 								</div>
 								<span className="mt-2 text-[11px]  text-muted-foreground">
-									JPG o PNG · máximo 1 MB
+									JPG, PNG o WEBP · máximo 1 MB
 								</span>
 							</div>
 						</div>
