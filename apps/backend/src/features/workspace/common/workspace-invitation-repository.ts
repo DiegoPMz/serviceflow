@@ -16,9 +16,12 @@ export interface WorkspaceInvitationRepository
 
 	update(invitation: WorkspaceInvitation): Promise<void>;
 
-	findByToken(token: string): Promise<WorkspaceInvitation | null>;
+	updateIfPending(
+		invitation: WorkspaceInvitation,
+		options?: { requireNotExpiredAt?: Date },
+	): Promise<boolean>;
 
-	deleteByToken(token: string): Promise<void>;
+	findByTokenHash(tokenHash: string): Promise<WorkspaceInvitation | null>;
 
 	findByEmailAndWorkspace(
 		email: string,

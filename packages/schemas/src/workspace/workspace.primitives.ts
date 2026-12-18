@@ -4,6 +4,9 @@ import { phoneNumberSchema } from "../shared/phone";
 // IDs & Tokens
 export const workspaceIdSchema = Type.String({ minLength: 26, maxLength: 26 });
 export const invitationTokenSchema = Type.String({ minLength: 1 });
+export const invitationTokenHashSchema = Type.String({
+	pattern: "^[a-f0-9]{64}$",
+});
 
 // Workspace
 export const workspaceNameSchema = Type.String({

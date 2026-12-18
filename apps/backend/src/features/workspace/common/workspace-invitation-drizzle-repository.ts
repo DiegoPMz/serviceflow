@@ -36,7 +36,7 @@ export const workspaceInvitationDrizzleRepository = (
 ): WorkspaceInvitationRepository => ({
 	save: async (invitation: WorkspaceInvitation): Promise<void> => {
 		await db.insert(workspaceInvitations).values({
-			token: invitation.token,
+			tokenHash: invitation.tokenHash,
 			workspaceId: invitation.workspaceId,
 			role: invitation.role,
 			email: invitation.email,
@@ -55,13 +55,15 @@ export const workspaceInvitationDrizzleRepository = (
 		await db
 			.update(workspaceInvitations)
 			.set({
-				token: invitation.token,
+				tokenHash: invitation.tokenHash,
+				role: invitation.role,
 				emailId: invitation.emailId,
 				status: invitation.status,
 				acceptedAt: invitation.acceptedAt,
 				cancelledAt: invitation.cancelledAt,
 				rejectedAt: invitation.rejectedAt,
 				expiresAt: invitation.expiresAt,
+				createdAt: invitation.createdAt,
 			})
 			.where(
 				and(
@@ -71,19 +73,47 @@ export const workspaceInvitationDrizzleRepository = (
 			);
 	},
 
-	findByToken: async (token: string): Promise<WorkspaceInvitation | null> => {
+	updateIfPending: async (
+		invitation: WorkspaceInvitation,
+		options?: { requireNotExpiredAt?: Date },
+	): Promise<boolean> => {
+		const conditions = [
+			eq(workspaceInvitations.workspaceId, invitation.workspaceId),
+			eq(workspaceInvitations.email, invitation.email),
+			eq(workspaceInvitations.status, "pending"),
+		];
+
+		if (options?.requireNotExpiredAt) {
+			conditions.push(
+				gt(workspaceInvitations.expiresAt, options.requireNotExpiredAt),
+			);
+		}
+
+		const updated = await db
+			.update(workspaceInvitations)
+			.set({
+				emailId: invitation.emailId,
+				status: invitation.status,
+				acceptedAt: invitation.acceptedAt,
+				cancelledAt: invitation.cancelledAt,
+				rejectedAt: invitation.rejectedAt,
+				expiresAt: invitation.expiresAt,
+			})
+			.where(and(...conditions))
+			.returning({ email: workspaceInvitations.email });
+
+		return updated.length > 0;
+	},
+
+	findByTokenHash: async (
+		tokenHash: string,
+	): Promise<WorkspaceInvitation | null> => {
 		const entity = await db.query.workspaceInvitations.findFirst({
-			where: (invitations, { eq }) => eq(invitations.token, token),
+			where: (invitations, { eq }) => eq(invitations.tokenHash, tokenHash),
 		});
 
 		if (!entity) return null;
 		return toModel(entity);
-	},
-
-	deleteByToken: async (token: string): Promise<void> => {
-		await db
-			.delete(workspaceInvitations)
-			.where(eq(workspaceInvitations.token, token));
 	},
 
 	findByEmailAndWorkspace: async (
@@ -136,7 +166,7 @@ export const workspaceInvitationDrizzleRepository = (
 
 		const entities = await db
 			.select({
-				token: workspaceInvitations.token,
+				tokenHash: workspaceInvitations.tokenHash,
 				email: workspaceInvitations.email,
 				role: workspaceInvitations.role,
 				status: workspaceInvitations.status,
@@ -156,7 +186,7 @@ export const workspaceInvitationDrizzleRepository = (
 		if (hasNextPage && lastItem) {
 			nextCursor = Cursor.encode<WorkspaceInvitationCursor>({
 				workspaceId,
-				id: lastItem.token,
+				id: lastItem.tokenHash,
 				orderBy,
 				direction,
 				value: lastItem.createdAt.toISOString(),
@@ -165,7 +195,7 @@ export const workspaceInvitationDrizzleRepository = (
 
 		return {
 			items: items.map((entity) => ({
-				token: entity.token,
+				tokenHash: entity.tokenHash,
 				email: entity.email,
 				role: entity.role as InvitationRole,
 				status: entity.status as WorkspaceInvitationReadModel["status"],
@@ -179,11 +209,11 @@ export const workspaceInvitationDrizzleRepository = (
 			return direction === "desc"
 				? [
 						desc(workspaceInvitations.createdAt),
-						desc(workspaceInvitations.token),
+						desc(workspaceInvitations.tokenHash),
 					]
 				: [
 						asc(workspaceInvitations.createdAt),
-						asc(workspaceInvitations.token),
+						asc(workspaceInvitations.tokenHash),
 					];
 		}
 
@@ -197,7 +227,7 @@ export const workspaceInvitationDrizzleRepository = (
 					lt(workspaceInvitations.createdAt, value),
 					and(
 						eq(workspaceInvitations.createdAt, value),
-						lt(workspaceInvitations.token, cursor.id),
+						lt(workspaceInvitations.tokenHash, cursor.id),
 					),
 				);
 			}
@@ -206,7 +236,7 @@ export const workspaceInvitationDrizzleRepository = (
 				gt(workspaceInvitations.createdAt, value),
 				and(
 					eq(workspaceInvitations.createdAt, value),
-					gt(workspaceInvitations.token, cursor.id),
+					gt(workspaceInvitations.tokenHash, cursor.id),
 				),
 			);
 		}
@@ -226,7 +256,7 @@ const toModel = (
 	entity: typeof workspaceInvitations.$inferSelect,
 ): WorkspaceInvitation =>
 	WorkspaceInvitation.reconstitute({
-		token: entity.token,
+		tokenHash: entity.tokenHash,
 		workspaceId: entity.workspaceId,
 		role: entity.role as InvitationRole,
 		email: entity.email,

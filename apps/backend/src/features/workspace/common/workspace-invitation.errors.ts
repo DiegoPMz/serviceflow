@@ -59,8 +59,18 @@ export const workspaceInvitationErrors = {
 	),
 	CANNOT_RENEW_NON_PENDING: new ErrorDetails(
 		WORKSPACE_ERROR_CODES.INVITATION_CANNOT_RENEW_NON_PENDING,
-		"Solo se pueden renovar invitaciones que estén en estado pendiente.",
+		"No se puede renovar una invitación que ya fue aceptada.",
 		400,
+	),
+	CANNOT_CHANGE_ROLE: new ErrorDetails(
+		WORKSPACE_ERROR_CODES.INVITATION_CANNOT_CHANGE_ROLE,
+		"Ya existe una invitación pendiente para este correo con un rol diferente. Cancélala antes de enviar una con otro rol.",
+		409,
+	),
+	STATE_CHANGED: new ErrorDetails(
+		WORKSPACE_ERROR_CODES.INVITATION_STATE_CHANGED,
+		"La invitación cambió de estado mientras se procesaba. Vuelve a intentarlo.",
+		409,
 	),
 	ALREADY_REJECTED: new ErrorDetails(
 		WORKSPACE_ERROR_CODES.INVITATION_ALREADY_REJECTED,

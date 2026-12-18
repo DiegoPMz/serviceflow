@@ -1,5 +1,4 @@
 import { Result, Updated } from "@serviceflow/backend/shared/result";
-import { nanoid } from "nanoid";
 import { workspaceInvitationErrors } from "./workspace-invitation.errors";
 import {
 	WORKSPACE_ROLES_ARRAY,
@@ -22,12 +21,12 @@ export type WorkspaceInvitationStatus =
 
 export class WorkspaceInvitation {
 	private constructor(
-		private _token: string,
+		private _tokenHash: string,
 		public readonly workspaceId: string,
-		public readonly role: InvitationRole,
+		private _role: InvitationRole,
 		public readonly email: string,
 		private _expiresAt: Date,
-		public readonly createdAt: Date,
+		private _createdAt: Date,
 		private _expirationDays: number = DEFAULT_EXPIRATION_DAYS,
 		public emailId: string | null,
 		private _status: WorkspaceInvitationStatus = "pending",
@@ -37,8 +36,17 @@ export class WorkspaceInvitation {
 	) {}
 
 	// --- Getters de Solo Lectura ---
-	public get token(): string {
-		return this._token;
+
+	public get tokenHash(): string {
+		return this._tokenHash;
+	}
+
+	public get role(): InvitationRole {
+		return this._role;
+	}
+
+	public get createdAt(): Date {
+		return this._createdAt;
 	}
 
 	public get expirationDays(): number {
@@ -148,21 +156,36 @@ export class WorkspaceInvitation {
 		return Updated.toResult();
 	}
 
-	public renew(options?: { rotateToken?: boolean }): Result<Updated> {
-		if (this._status !== "pending") {
+	public renew(
+		tokenHash: string,
+		role: InvitationRole,
+		now: Date = new Date(),
+	): Result<Updated> {
+		if (!VALID_INVITATION_ROLES.includes(role)) {
+			return Result.failure(workspaceInvitationErrors.INVALID_ROLE);
+		}
+
+		if (this._status === "accepted") {
 			return Result.failure(workspaceInvitationErrors.CANNOT_RENEW_NON_PENDING);
 		}
 
-		const shouldRotate = options?.rotateToken ?? true;
-		const now = new Date();
+		if (this._status === "pending" && this._role !== role) {
+			return Result.failure(workspaceInvitationErrors.CANNOT_CHANGE_ROLE);
+		}
 
+		if (this._status === "cancelled" || this._status === "rejected") {
+			this._role = role;
+			this._createdAt = now;
+		}
+
+		this._tokenHash = tokenHash;
+		this._status = "pending";
+		this._acceptedAt = null;
+		this._cancelledAt = null;
+		this._rejectedAt = null;
 		this._expiresAt = new Date(
 			now.getTime() + this._expirationDays * 24 * 60 * 60 * 1000,
 		);
-
-		if (shouldRotate) {
-			this._token = nanoid(21);
-		}
 
 		return Updated.toResult();
 	}
@@ -184,12 +207,14 @@ export class WorkspaceInvitation {
 	// --- Factory Methods ---
 
 	static create({
+		tokenHash,
 		email,
 		role,
 		workspaceId,
 		expirationDays,
 		emailId,
 	}: {
+		tokenHash: string;
 		workspaceId: string;
 		role: InvitationRole;
 		email: string;
@@ -218,7 +243,7 @@ export class WorkspaceInvitation {
 
 		return Result.success(
 			new WorkspaceInvitation(
-				nanoid(21),
+				tokenHash,
 				workspaceId.trim(),
 				role,
 				email.toLowerCase().trim(),
@@ -235,7 +260,7 @@ export class WorkspaceInvitation {
 	}
 
 	static reconstitute(props: {
-		token: string;
+		tokenHash: string;
 		workspaceId: string;
 		role: InvitationRole;
 		email: string;
@@ -249,7 +274,7 @@ export class WorkspaceInvitation {
 		rejectedAt: Date | null;
 	}): WorkspaceInvitation {
 		return new WorkspaceInvitation(
-			props.token,
+			props.tokenHash,
 			props.workspaceId,
 			props.role,
 			props.email,

@@ -9,7 +9,7 @@ export type WorkspaceInvitationReadModelStatus = Exclude<
 >;
 
 export interface WorkspaceInvitationReadModel {
-	token: string;
+	tokenHash: string;
 	email: string;
 	role: InvitationRole;
 	status: WorkspaceInvitationReadModelStatus;

@@ -75,7 +75,7 @@ export const workspaceMembers = sqliteTable(
 export const workspaceInvitations = sqliteTable(
 	"workspace_invitations",
 	{
-		token: text("token", { length: 21 }).notNull(),
+		tokenHash: text("token_hash", { length: 64 }).notNull(),
 
 		workspaceId: text("workspace_id", { length: 26 })
 			.references(() => workspaces.id, { onDelete: "cascade" })
@@ -104,6 +104,6 @@ export const workspaceInvitations = sqliteTable(
 	(table) => [
 		primaryKey({ columns: [table.workspaceId, table.email] }),
 		index("invitation_workspace_idx").on(table.workspaceId),
-		uniqueIndex("invitation_token_unique_idx").on(table.token),
+		uniqueIndex("invitation_token_hash_unique_idx").on(table.tokenHash),
 	],
 );
