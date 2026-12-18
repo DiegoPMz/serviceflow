@@ -21,6 +21,7 @@ import { userRoutes } from "./features/user";
 import { userDrizzleRepository } from "./features/user/common/user-drizzle-repository";
 import { userSyncServiceImp } from "./features/user/user-sync.service.impl";
 import { workspaceRoutes } from "./features/workspace";
+import { createMailpitMailService } from "./features/workspace/common/mailpit-mail.service";
 import { createResendMailService } from "./features/workspace/common/resend-mail.service";
 import { workspaceAuthorization as workspaceAuthorizationFactory } from "./features/workspace/common/workspace-authorization";
 import { workspaceMemberDrizzleRepository } from "./features/workspace/common/workspace-drizzle-member-repository";
@@ -32,6 +33,7 @@ import { clerkTokenVerifier } from "./shared/auth/clerk-token-verifier";
 import {
 	appConfig,
 	clerkConfig,
+	mailConfig,
 	r2StorageConfig,
 	resendConfig,
 } from "./shared/config";
@@ -81,11 +83,19 @@ const privateDocumentStorage = createR2PrivateDocumentStorage(s3Client, {
 	bucketName: r2StorageConfig.privateBucketName,
 });
 
-const mailService = createResendMailService({
-	resendClient: new Resend(resendConfig.apiKey),
-	fromDomain: resendConfig.fromDomain,
-	appName: "TecnoFix",
-});
+const mailService =
+	mailConfig.provider === "mailpit"
+		? createMailpitMailService({
+				host: mailConfig.smtpHost,
+				port: mailConfig.smtpPort,
+				fromDomain: resendConfig.fromDomain,
+				appName: "ServiceFlow",
+			})
+		: createResendMailService({
+				resendClient: new Resend(resendConfig.apiKey),
+				fromDomain: resendConfig.fromDomain,
+				appName: "ServiceFlow",
+			});
 
 let serverInstance: Server | undefined;
 

@@ -15,6 +15,11 @@ export const envSchema = Type.Object({
 	CLERK_ISSUER: Type.String({ minLength: 1 }),
 	RESEND_API_KEY: Type.String({ minLength: 1 }),
 	RESEND_FROM_DOMAIN: Type.String({ minLength: 1 }),
+	MAIL_PROVIDER: Type.Optional(
+		Type.Union([Type.Literal("resend"), Type.Literal("mailpit")]),
+	),
+	SMTP_HOST: Type.Optional(Type.String({ minLength: 1 })),
+	SMTP_PORT: Type.Optional(Type.Number()),
 	FRONTEND_URL: Type.String({ minLength: 1 }),
 	FRONTEND_INVITATION_CALLBACK_PATH: Type.String({ minLength: 1 }),
 });

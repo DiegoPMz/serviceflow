@@ -31,6 +31,14 @@ export const resendConfig = {
 	fromDomain: raw.RESEND_FROM_DOMAIN,
 };
 
+export const mailConfig = {
+	provider:
+		raw.MAIL_PROVIDER ??
+		(process.env.NODE_ENV === "development" ? "mailpit" : "resend"),
+	smtpHost: raw.SMTP_HOST ?? "localhost",
+	smtpPort: raw.SMTP_PORT ?? 1025,
+} as const;
+
 export const appConfig = {
 	appPort: raw.APP_PORT,
 	url: raw.FRONTEND_URL,

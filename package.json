@@ -15,6 +15,10 @@
 			"@serviceflow/error-codes": "workspace:*"
 		}
 	},
+	"scripts": {
+		"infra:up": "docker compose up -d",
+		"infra:down": "docker compose down"
+	},
 	"devDependencies": {
 		"@biomejs/biome": "catalog:"
 	}
