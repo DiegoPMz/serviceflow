@@ -32,7 +32,7 @@ export function RevokeInvitationDialog({
 
 	function handleConfirm() {
 		cancelInvitation.mutate(
-			{ eden, workspaceId, token: invitation.token },
+			{ eden, workspaceId, tokenHash: invitation.tokenHash },
 			{ onSuccess: onClose },
 		);
 	}

@@ -3,18 +3,18 @@ import { normalizeEdenError } from "@/shared/lib/normalize-eden-error";
 
 export interface CancelWorkspaceInvitationInput {
 	workspaceId: string;
-	token: string;
+	tokenHash: string;
 	eden: Eden;
 }
 
 export async function cancelWorkspaceInvitation({
 	workspaceId,
-	token,
+	tokenHash,
 	eden,
 }: CancelWorkspaceInvitationInput): Promise<void> {
 	const { error } = await eden.v1
 		.workspaces({ workspaceId })
-		.invitations({ token })
+		.invitations({ tokenHash })
 		.patch();
 
 	if (error) normalizeEdenError(error);
