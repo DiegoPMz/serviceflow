@@ -75,7 +75,7 @@ export function InvitationsSection({
 						{hasItems ? (
 							items.map((invitation) => (
 								<InvitationRowCard
-									key={invitation.token}
+									key={invitation.tokenHash}
 									invitation={invitation}
 									resending={resendingEmail === invitation.email}
 									onResend={() => onResend(invitation)}

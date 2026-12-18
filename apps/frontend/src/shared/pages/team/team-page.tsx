@@ -43,12 +43,9 @@ export function TeamPage({ workspaceId, eden }: TeamPageProps) {
 
 	return (
 		<main className="px-4 py-6 sm:px-6 lg:px-8">
-			<header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+			<header className="flex flex-col gap-4 mb-6">
 				<div>
-					<p className="font-mono text-[11px] uppercase tracking-widest text-primary">
-						Administración · {data.name}
-					</p>
-					<h1 className="mt-1 font-display text-3xl font-bold tracking-tight lg:text-4xl">
+					<h1 className="mt-1 text-3xl font-bold tracking-tight lg:text-4xl">
 						Equipo
 					</h1>
 					<p className="mt-1.5 text-sm text-muted-foreground">
@@ -60,7 +57,7 @@ export function TeamPage({ workspaceId, eden }: TeamPageProps) {
 			<Tabs
 				value={tab}
 				onValueChange={(value) => setRequestedTab(value as TeamTab)}
-				className="my-4"
+				className="my-4 flex flex-col"
 			>
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<TabsList>

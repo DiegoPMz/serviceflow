@@ -18,11 +18,11 @@ export function SidebarLink({
 			activeOptions={{ exact: route === "inicio" }}
 			className={cn(
 				buttonVariants({ size: "lg", variant: "ghost" }),
-				"h-11 w-full justify-start gap-3 rounded-xl px-3 font-medium text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+				"h-11 w-full justify-start gap-3 rounded-xl px-3 font-medium text-muted-foreground/70 transition-colors hover:bg-card hover:ring-1 hover:ring-border hover:text-foreground",
 			)}
 			activeProps={{
 				className:
-					"bg-card text-card-foreground font-semibold shadow-sm shadow-card-foreground/5 ring-1 ring-sidebar-border hover:bg-card",
+					"bg-card font-semibold ring-1 dark:ring-2 ring-border text-foreground!",
 			}}
 		>
 			{children}

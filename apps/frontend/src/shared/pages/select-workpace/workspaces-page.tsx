@@ -23,9 +23,6 @@ export function WorkspacesPage() {
 
 			<main className="relative mx-auto max-w-xl px-4 py-10 sm:px-6">
 				<div className="animate-rise mb-8">
-					<p className="text-[11px] uppercase tracking-widest text-primary">
-						Acceso
-					</p>
 					<h1 className="mt-1 text-3xl font-bold">
 						{isEmpty
 							? "No tienes espacios de trabajo"

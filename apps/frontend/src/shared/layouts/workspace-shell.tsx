@@ -1,6 +1,13 @@
 import { Link, useParams, useRouteContext } from "@tanstack/react-router";
 import { cn } from "cn";
-import { Home, MoreHorizontal, Settings, Users } from "lucide-react";
+import {
+	Home,
+	MoreHorizontal,
+	Settings,
+	UserCog2,
+	Users,
+	Users2,
+} from "lucide-react";
 import type { PropsWithChildren } from "react";
 import { WORKSPACE_ROLE_LABELS } from "@/features/workpace/common/workspace-role";
 import { AccountMenu } from "../components/account-menu";
@@ -98,7 +105,7 @@ function SidebarNavigation() {
 			aria-label="Navegación principal"
 			className="mt-8 flex flex-col gap-1.5"
 		>
-			<p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/75">
+			<p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/75">
 				Principal
 			</p>
 
@@ -108,16 +115,16 @@ function SidebarNavigation() {
 			</SidebarLink>
 
 			<SidebarLink route="clientes">
-				<Users className="size-4.5" />
+				<Users2 className="size-4.5" />
 				<span>Clientes</span>
 			</SidebarLink>
 
-			<p className="mb-2 mt-7 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/75">
+			<p className="mb-2 mt-7 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/75">
 				Administración
 			</p>
 
 			<SidebarLink route="equipo">
-				<Users className="size-4.5" />
+				<UserCog2 className="size-4.5" />
 				<span>Equipo</span>
 			</SidebarLink>
 
@@ -159,7 +166,7 @@ function SidebarAccount() {
 
 function WorkspaceHeader() {
 	return (
-		<header className="sticky top-0 z-20 flex h-14 items-center border-b border-border bg-background/80 px-4 gap-2 backdrop-blur-xl lg:px-8 md:justify-between ">
+		<header className="sticky top-0 z-20 flex h-14 items-center border-b border-border bg-background/80 px-4 gap-2 backdrop-blur-xl  lg:px-8 md:justify-between ">
 			<MobileWorkspaceHeader />
 
 			<div className="hidden shrink-0 items-center gap-1 lg:flex lg:w-full lg:justify-end">
