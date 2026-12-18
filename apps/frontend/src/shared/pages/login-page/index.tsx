@@ -7,7 +7,11 @@ export function LoginPage() {
 
 	return (
 		<div className="flex min-h-screen bg-background items-center justify-center">
-			<SignIn appearance={shadcn} fallbackRedirectUrl={redirectUrl || "/"} />
+			<SignIn
+				appearance={shadcn}
+				fallbackRedirectUrl={redirectUrl || "/"}
+				signUpFallbackRedirectUrl={redirectUrl || "/"}
+			/>
 		</div>
 	);
 }

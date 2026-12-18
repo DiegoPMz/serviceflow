@@ -5,7 +5,7 @@ import { ThemeToggle } from "./ui/theme-toggle";
 
 export function MinimalHeader() {
 	return (
-		<header className="sticky w-full top-0 z-20 flex items-center justify-between border-b border-border bg-background/80 px-4 py-3 backdrop-blur-xl sm:px-6">
+		<header className="w-full sticky top-0 z-20 mx-auto flex h-16 max-w-6xl items-center justify-between border-b border-border px-5 backdrop-blur-xl sm:h-18 sm:px-8 ">
 			<WorkspaceBrand />
 			<div className="flex items-center gap-3">
 				<ThemeToggle />
@@ -20,13 +20,22 @@ export function MinimalHeader() {
 
 export function MinimalHeaderSkeleton() {
 	return (
-		<div
-			className="mb-8 space-y-2.5"
-			style={{ animation: "rise 600ms cubic-bezier(0.32,0.72,0,1) both" }}
+		<header
+			aria-hidden
+			className="w-full sticky top-0 z-20 mx-auto flex h-16 max-w-6xl items-center justify-between border-b border-border px-5 backdrop-blur-xl sm:h-18 sm:px-8"
 		>
-			<Skeleton className="h-3 w-14 bg-primary/20" />
-			<Skeleton className="h-8 w-3/4 bg-muted-foreground/20" />
-			<Skeleton className="h-4 w-5/6 bg-muted-foreground/10 mt-2" />
-		</div>
+			<div className="flex items-center gap-3 rounded-xl px-2">
+				<Skeleton className="size-8 shrink-0 rounded-lg md:size-9" />
+				<div className="hidden min-w-0 md:block">
+					<Skeleton className="h-4 w-28" />
+					<Skeleton className="mt-1.5 h-3 w-24" />
+				</div>
+			</div>
+
+			<div className="flex items-center gap-3">
+				<Skeleton className="size-8 rounded-md" />
+				<Skeleton className="size-8 rounded-full" />
+			</div>
+		</header>
 	);
 }

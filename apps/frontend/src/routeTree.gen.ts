@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedInvitacionTokenRouteImport } from './routes/_authenticated/invitacion.$token'
 import { Route as AuthenticatedWorkspaceWorkspaceIdRouteImport } from './routes/_authenticated/workspace.$workspaceId'
 import { Route as AuthenticatedWorkspaceCrearRouteImport } from './routes/_authenticated/workspace.crear'
 import { Route as AuthenticatedWorkspaceWorkspaceIdIndexRouteImport } from './routes/_authenticated/workspace.$workspaceId.index'
@@ -37,6 +38,12 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedInvitacionTokenRoute =
+  AuthenticatedInvitacionTokenRouteImport.update({
+    id: '/invitacion/$token',
+    path: '/invitacion/$token',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedWorkspaceWorkspaceIdRoute =
   AuthenticatedWorkspaceWorkspaceIdRouteImport.update({
     id: '/workspace/$workspaceId',
@@ -101,6 +108,7 @@ const AuthenticatedWorkspaceWorkspaceIdOrdenNuevaRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/login': typeof LoginRoute
+  '/invitacion/$token': typeof AuthenticatedInvitacionTokenRoute
   '/workspace/$workspaceId': typeof AuthenticatedWorkspaceWorkspaceIdRouteWithChildren
   '/workspace/crear': typeof AuthenticatedWorkspaceCrearRoute
   '/workspace/$workspaceId/clientes': typeof AuthenticatedWorkspaceWorkspaceIdClientesRouteWithChildren
@@ -115,6 +123,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/': typeof AuthenticatedIndexRoute
+  '/invitacion/$token': typeof AuthenticatedInvitacionTokenRoute
   '/workspace/crear': typeof AuthenticatedWorkspaceCrearRoute
   '/workspace/$workspaceId/configuracion': typeof AuthenticatedWorkspaceWorkspaceIdConfiguracionRoute
   '/workspace/$workspaceId/equipo': typeof AuthenticatedWorkspaceWorkspaceIdEquipoRoute
@@ -129,6 +138,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/login': typeof LoginRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/invitacion/$token': typeof AuthenticatedInvitacionTokenRoute
   '/_authenticated/workspace/$workspaceId': typeof AuthenticatedWorkspaceWorkspaceIdRouteWithChildren
   '/_authenticated/workspace/crear': typeof AuthenticatedWorkspaceCrearRoute
   '/_authenticated/workspace/$workspaceId/clientes': typeof AuthenticatedWorkspaceWorkspaceIdClientesRouteWithChildren
@@ -145,6 +155,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/invitacion/$token'
     | '/workspace/$workspaceId'
     | '/workspace/crear'
     | '/workspace/$workspaceId/clientes'
@@ -159,6 +170,7 @@ export interface FileRouteTypes {
   to:
     | '/login'
     | '/'
+    | '/invitacion/$token'
     | '/workspace/crear'
     | '/workspace/$workspaceId/configuracion'
     | '/workspace/$workspaceId/equipo'
@@ -172,6 +184,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/login'
     | '/_authenticated/'
+    | '/_authenticated/invitacion/$token'
     | '/_authenticated/workspace/$workspaceId'
     | '/_authenticated/workspace/crear'
     | '/_authenticated/workspace/$workspaceId/clientes'
@@ -210,6 +223,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/invitacion/$token': {
+      id: '/_authenticated/invitacion/$token'
+      path: '/invitacion/$token'
+      fullPath: '/invitacion/$token'
+      preLoaderRoute: typeof AuthenticatedInvitacionTokenRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/workspace/$workspaceId': {
@@ -335,12 +355,14 @@ const AuthenticatedWorkspaceWorkspaceIdRouteWithChildren =
 
 interface AuthenticatedRouteChildren {
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedInvitacionTokenRoute: typeof AuthenticatedInvitacionTokenRoute
   AuthenticatedWorkspaceWorkspaceIdRoute: typeof AuthenticatedWorkspaceWorkspaceIdRouteWithChildren
   AuthenticatedWorkspaceCrearRoute: typeof AuthenticatedWorkspaceCrearRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedInvitacionTokenRoute: AuthenticatedInvitacionTokenRoute,
   AuthenticatedWorkspaceWorkspaceIdRoute:
     AuthenticatedWorkspaceWorkspaceIdRouteWithChildren,
   AuthenticatedWorkspaceCrearRoute: AuthenticatedWorkspaceCrearRoute,

@@ -1,0 +1,20 @@
+import { WORKSPACE_ERROR_CODES } from "@serviceflow/error-codes";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export const INVITATION_KNOWN_ERROR_CODES = new Set<string>([
+	WORKSPACE_ERROR_CODES.INVITATION_NOT_FOUND,
+	WORKSPACE_ERROR_CODES.INVITATION_EMAIL_MISMATCH,
+	WORKSPACE_ERROR_CODES.INVITATION_EXPIRED,
+	WORKSPACE_ERROR_CODES.INVITATION_ALREADY_ACCEPTED,
+	WORKSPACE_ERROR_CODES.INVITATION_ALREADY_REJECTED,
+	WORKSPACE_ERROR_CODES.INVITATION_ALREADY_CANCELLED,
+	WORKSPACE_ERROR_CODES.INVITATION_STATE_CHANGED,
+	WORKSPACE_ERROR_CODES.INVITATION_USER_ALREADY_MEMBER,
+]);
+
+export function getRemainingDaysLabel(expiresAt: string): string {
+	const remaining = new Date(expiresAt).getTime() - Date.now();
+	const days = Math.max(1, Math.ceil(remaining / DAY_MS));
+	return `${days} ${days === 1 ? "día" : "días"}`;
+}
