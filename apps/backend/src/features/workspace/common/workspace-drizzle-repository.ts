@@ -90,7 +90,10 @@ export const workspaceDrizzleRepository = (
 			.from(workspaces)
 			.innerJoin(
 				workspaceMembers,
-				eq(workspaceMembers.workspaceId, workspaces.id),
+				and(
+					eq(workspaceMembers.workspaceId, workspaces.id),
+					eq(workspaceMembers.role, "owner"),
+				),
 			)
 			.where(eq(workspaces.id, workspaceId));
 

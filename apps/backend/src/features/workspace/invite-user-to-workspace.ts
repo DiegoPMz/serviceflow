@@ -10,6 +10,10 @@ import {
 	WorkspaceInvitation,
 } from "./common/workspace-invitation.model";
 import type { WorkspaceInvitationRepository } from "./common/workspace-invitation-repository";
+import {
+	generateWorkspaceInvitationToken,
+	hashWorkspaceInvitationToken,
+} from "./common/workspace-invitation-token";
 import { workspaceMemberErrors } from "./common/workspace-member.errors";
 import type { WorkspaceMemberRepository } from "./common/workspace-member.repository";
 import type { WorkspaceRepository } from "./common/workspace-repository";
@@ -65,7 +69,11 @@ export const inviteUserToWorkspaceHandler = async ({
 	if (!inviter) return Result.failure(UserErrors.USER_NOT_FOUND);
 
 	if (existingInvitation) {
-		const renewInvitationResult = existingInvitation.renew();
+		const token = generateWorkspaceInvitationToken();
+		const renewInvitationResult = existingInvitation.renew(
+			hashWorkspaceInvitationToken(token),
+			role,
+		);
 
 		if (renewInvitationResult.isFailure) {
 			return Result.failure(renewInvitationResult.error);
@@ -77,6 +85,7 @@ export const inviteUserToWorkspaceHandler = async ({
 			invitation: existingInvitation,
 			inviter,
 			workspace,
+			token,
 		});
 
 		existingInvitation.linkEmail(mailSenderResponse.emailId);
@@ -93,10 +102,12 @@ export const inviteUserToWorkspaceHandler = async ({
 	}
 
 	if (!existingInvitation) {
+		const token = generateWorkspaceInvitationToken();
 		const invitationResult = WorkspaceInvitation.create({
 			workspaceId,
 			role,
 			email,
+			tokenHash: hashWorkspaceInvitationToken(token),
 		});
 
 		if (invitationResult.isFailure) {
@@ -109,6 +120,7 @@ export const inviteUserToWorkspaceHandler = async ({
 			invitation: newInvitation,
 			inviter,
 			workspace,
+			token,
 		});
 
 		newInvitation.linkEmail(mailSenderResponse.emailId);
@@ -121,12 +133,14 @@ export const inviteUserToWorkspaceHandler = async ({
 		inviter,
 		workspace,
 		invitation,
+		token,
 	}: {
 		workspace: Workspace;
 		inviter: User;
 		invitation: WorkspaceInvitation;
+		token: string;
 	}) {
-		const acceptUrl = `${appUrl}/invitaciones/aceptar?token=${invitation.token}`;
+		const acceptUrl = `${appUrl}/invitacion/${encodeURIComponent(token)}`;
 
 		return await mailService.sendWorkspaceInvitation({
 			to: invitation.email,

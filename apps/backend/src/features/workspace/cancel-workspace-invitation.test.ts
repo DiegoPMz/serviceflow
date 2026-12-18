@@ -13,6 +13,7 @@ import { cancelWorkspaceInvitationHandler } from "./cancel-workspace-invitation"
 import type { MailService } from "./common/mail-service";
 import { workspaceInvitationErrors } from "./common/workspace-invitation.errors";
 import { workspaceInvitationDrizzleRepository } from "./common/workspace-invitation-drizzle-repository";
+import { hashWorkspaceInvitationToken } from "./common/workspace-invitation-token";
 
 const inviteEmail = (prefix: string) => `${prefix}-${ulid()}@example.com`;
 
@@ -26,7 +27,7 @@ const buildMailService = (cancelled: string[]) =>
 
 const buildHandler = (
 	tx: DatabaseClient,
-	command: { workspaceId: string; invitationToken: string },
+	command: { workspaceId: string; invitationTokenHash: string },
 	mailService: MailService,
 ) =>
 	cancelWorkspaceInvitationHandler({
@@ -39,7 +40,9 @@ const findInvitation = async (tx: DatabaseClient, token: string) => {
 	const rows = await tx
 		.select()
 		.from(workspaceInvitations)
-		.where(eq(workspaceInvitations.token, token));
+		.where(
+			eq(workspaceInvitations.tokenHash, hashWorkspaceInvitationToken(token)),
+		);
 	return rows[0];
 };
 
@@ -47,7 +50,7 @@ describe("Cancel-Workspace-Invitation Integration Tests", () => {
 	test("Should cancel a pending invitation persisting the cancelled status", async () => {
 		await runTestInTransaction(async (tx) => {
 			const workspaceId = await seedWorkspace(tx);
-			const invitation = await seedWorkspaceInvitation(tx, {
+			const { token } = await seedWorkspaceInvitation(tx, {
 				workspaceId,
 				email: inviteEmail("invitado"),
 				emailId: "resend-msg-123",
@@ -56,13 +59,16 @@ describe("Cancel-Workspace-Invitation Integration Tests", () => {
 			const cancelled: string[] = [];
 			const result = await buildHandler(
 				tx,
-				{ workspaceId, invitationToken: invitation.token },
+				{
+					workspaceId,
+					invitationTokenHash: hashWorkspaceInvitationToken(token),
+				},
 				buildMailService(cancelled),
 			);
 
 			expect(result.isSuccess).toBe(true);
 
-			const persisted = await findInvitation(tx, invitation.token);
+			const persisted = await findInvitation(tx, token);
 			expect(persisted).toBeDefined();
 			expect(persisted?.status).toBe("cancelled");
 			expect(persisted?.cancelledAt).toBeDefined();
@@ -74,7 +80,7 @@ describe("Cancel-Workspace-Invitation Integration Tests", () => {
 	test("Should not cancel the email when the invitation has no emailId", async () => {
 		await runTestInTransaction(async (tx) => {
 			const workspaceId = await seedWorkspace(tx);
-			const invitation = await seedWorkspaceInvitation(tx, {
+			const { token } = await seedWorkspaceInvitation(tx, {
 				workspaceId,
 				email: inviteEmail("invitado"),
 			});
@@ -82,14 +88,17 @@ describe("Cancel-Workspace-Invitation Integration Tests", () => {
 			const cancelled: string[] = [];
 			const result = await buildHandler(
 				tx,
-				{ workspaceId, invitationToken: invitation.token },
+				{
+					workspaceId,
+					invitationTokenHash: hashWorkspaceInvitationToken(token),
+				},
 				buildMailService(cancelled),
 			);
 
 			expect(result.isSuccess).toBe(true);
 			expect(cancelled.length).toBe(0);
 
-			const persisted = await findInvitation(tx, invitation.token);
+			const persisted = await findInvitation(tx, token);
 			expect(persisted?.status).toBe("cancelled");
 		});
 	});
@@ -101,7 +110,10 @@ describe("Cancel-Workspace-Invitation Integration Tests", () => {
 			const cancelled: string[] = [];
 			const result = await buildHandler(
 				tx,
-				{ workspaceId, invitationToken: nanoid(21) },
+				{
+					workspaceId,
+					invitationTokenHash: hashWorkspaceInvitationToken(nanoid(21)),
+				},
 				buildMailService(cancelled),
 			);
 
@@ -114,7 +126,7 @@ describe("Cancel-Workspace-Invitation Integration Tests", () => {
 		await runTestInTransaction(async (tx) => {
 			const workspaceId = await seedWorkspace(tx);
 			const otherWorkspaceId = await seedWorkspace(tx);
-			const invitation = await seedWorkspaceInvitation(tx, {
+			const { token } = await seedWorkspaceInvitation(tx, {
 				workspaceId,
 				email: inviteEmail("invitado"),
 			});
@@ -122,7 +134,10 @@ describe("Cancel-Workspace-Invitation Integration Tests", () => {
 			const cancelled: string[] = [];
 			const result = await buildHandler(
 				tx,
-				{ workspaceId: otherWorkspaceId, invitationToken: invitation.token },
+				{
+					workspaceId: otherWorkspaceId,
+					invitationTokenHash: hashWorkspaceInvitationToken(token),
+				},
 				buildMailService(cancelled),
 			);
 
@@ -134,7 +149,7 @@ describe("Cancel-Workspace-Invitation Integration Tests", () => {
 	test("Should return CANNOT_CANCEL_ACCEPTED when the invitation was already accepted", async () => {
 		await runTestInTransaction(async (tx) => {
 			const workspaceId = await seedWorkspace(tx);
-			const invitation = await seedWorkspaceInvitation(tx, {
+			const { invitation, token } = await seedWorkspaceInvitation(tx, {
 				workspaceId,
 				email: inviteEmail("invitado"),
 			});
@@ -146,7 +161,10 @@ describe("Cancel-Workspace-Invitation Integration Tests", () => {
 			const cancelled: string[] = [];
 			const result = await buildHandler(
 				tx,
-				{ workspaceId, invitationToken: invitation.token },
+				{
+					workspaceId,
+					invitationTokenHash: hashWorkspaceInvitationToken(token),
+				},
 				buildMailService(cancelled),
 			);
 
@@ -160,7 +178,7 @@ describe("Cancel-Workspace-Invitation Integration Tests", () => {
 	test("Should return CANNOT_CANCEL_REJECTED when the invitation was already rejected", async () => {
 		await runTestInTransaction(async (tx) => {
 			const workspaceId = await seedWorkspace(tx);
-			const invitation = await seedWorkspaceInvitation(tx, {
+			const { invitation, token } = await seedWorkspaceInvitation(tx, {
 				workspaceId,
 				email: inviteEmail("invitado"),
 			});
@@ -172,7 +190,10 @@ describe("Cancel-Workspace-Invitation Integration Tests", () => {
 			const cancelled: string[] = [];
 			const result = await buildHandler(
 				tx,
-				{ workspaceId, invitationToken: invitation.token },
+				{
+					workspaceId,
+					invitationTokenHash: hashWorkspaceInvitationToken(token),
+				},
 				buildMailService(cancelled),
 			);
 
@@ -186,7 +207,7 @@ describe("Cancel-Workspace-Invitation Integration Tests", () => {
 	test("Should return ALREADY_CANCELLED when the invitation was already cancelled", async () => {
 		await runTestInTransaction(async (tx) => {
 			const workspaceId = await seedWorkspace(tx);
-			const invitation = await seedWorkspaceInvitation(tx, {
+			const { invitation, token } = await seedWorkspaceInvitation(tx, {
 				workspaceId,
 				email: inviteEmail("invitado"),
 			});
@@ -198,7 +219,10 @@ describe("Cancel-Workspace-Invitation Integration Tests", () => {
 			const cancelled: string[] = [];
 			const result = await buildHandler(
 				tx,
-				{ workspaceId, invitationToken: invitation.token },
+				{
+					workspaceId,
+					invitationTokenHash: hashWorkspaceInvitationToken(token),
+				},
 				buildMailService(cancelled),
 			);
 
@@ -212,7 +236,7 @@ describe("Cancel-Workspace-Invitation Integration Tests", () => {
 	test("Should return success even when cancelling the email fails", async () => {
 		await runTestInTransaction(async (tx) => {
 			const workspaceId = await seedWorkspace(tx);
-			const invitation = await seedWorkspaceInvitation(tx, {
+			const { token } = await seedWorkspaceInvitation(tx, {
 				workspaceId,
 				email: inviteEmail("invitado"),
 				emailId: "resend-msg-456",
@@ -227,13 +251,53 @@ describe("Cancel-Workspace-Invitation Integration Tests", () => {
 
 			const result = await buildHandler(
 				tx,
-				{ workspaceId, invitationToken: invitation.token },
+				{
+					workspaceId,
+					invitationTokenHash: hashWorkspaceInvitationToken(token),
+				},
 				failingMailService,
 			);
 
 			expect(result.isSuccess).toBe(true);
 
-			const persisted = await findInvitation(tx, invitation.token);
+			const persisted = await findInvitation(tx, token);
+			expect(persisted?.status).toBe("cancelled");
+		});
+	});
+
+	test("Should allow only one cancellation when the same invitation is cancelled concurrently", async () => {
+		await runTestInTransaction(async (tx) => {
+			const workspaceId = await seedWorkspace(tx);
+			const { token } = await seedWorkspaceInvitation(tx, {
+				workspaceId,
+				email: inviteEmail("invitado"),
+			});
+			const invitationTokenHash = hashWorkspaceInvitationToken(token);
+
+			const results = await Promise.all([
+				buildHandler(
+					tx,
+					{ workspaceId, invitationTokenHash },
+					buildMailService([]),
+				),
+				buildHandler(
+					tx,
+					{ workspaceId, invitationTokenHash },
+					buildMailService([]),
+				),
+			]);
+
+			const successes = results.filter((result) => result.isSuccess);
+			const failures = results.filter((result) => result.isFailure);
+
+			expect(successes.length).toBe(1);
+			expect(failures.length).toBe(1);
+			expect([
+				workspaceInvitationErrors.STATE_CHANGED.code,
+				workspaceInvitationErrors.ALREADY_CANCELLED.code,
+			]).toContain(failures[0]?.error.code ?? "");
+
+			const persisted = await findInvitation(tx, token);
 			expect(persisted?.status).toBe("cancelled");
 		});
 	});

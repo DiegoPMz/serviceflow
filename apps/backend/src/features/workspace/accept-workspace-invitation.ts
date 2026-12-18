@@ -3,6 +3,7 @@ import { UserErrors } from "../user/common/user.errors";
 import type { UserRepository } from "../user/common/user-repository";
 import { workspaceInvitationErrors } from "./common/workspace-invitation.errors";
 import type { WorkspaceInvitationRepository } from "./common/workspace-invitation-repository";
+import { hashWorkspaceInvitationToken } from "./common/workspace-invitation-token";
 import { workspaceMemberErrors } from "./common/workspace-member.errors";
 import { WorkspaceMember } from "./common/workspace-member.model";
 import type { WorkspaceMemberRepository } from "./common/workspace-member.repository";
@@ -23,55 +24,62 @@ interface AcceptWorkspaceInvitationHandlerProps {
 
 export const acceptWorkspaceInvitationHandler = async ({
 	command,
-	invitationRepository,
 	userRepository,
-	memberRepository,
 	unitOfWork,
 }: AcceptWorkspaceInvitationHandlerProps): Promise<Result<Success>> => {
 	const { token, userId } = command;
+	const tokenHash = hashWorkspaceInvitationToken(token);
 
 	const user = await userRepository.getById(userId);
 	if (!user) {
 		return Result.failure(UserErrors.USER_NOT_FOUND);
 	}
 
-	const invitation = await invitationRepository.findByToken(token);
-	if (!invitation) {
-		return Result.failure(workspaceInvitationErrors.NOT_FOUND);
-	}
+	return unitOfWork.transaction(async ({ invitations, members }) => {
+		const invitation = await invitations.findByTokenHash(tokenHash);
+		if (!invitation) {
+			return Result.failure(workspaceInvitationErrors.NOT_FOUND);
+		}
 
-	if (!invitation.isForEmail(user.email)) {
-		return Result.failure(workspaceInvitationErrors.EMAIL_MISMATCH);
-	}
+		if (!invitation.isForEmail(user.email)) {
+			return Result.failure(workspaceInvitationErrors.EMAIL_MISMATCH);
+		}
 
-	const isAlreadyMember = await memberRepository.existsByEmailAndWorkspace(
-		user.email,
-		invitation.workspaceId,
-	);
+		const existingMembership = await members.findMembership({
+			userId,
+			workspaceId: invitation.workspaceId,
+		});
 
-	if (isAlreadyMember) {
-		return Result.failure(workspaceMemberErrors.USER_ALREADY_MEMBER);
-	}
+		if (existingMembership) {
+			return Result.failure(workspaceMemberErrors.USER_ALREADY_MEMBER);
+		}
 
-	const invitationAccepted = invitation.accept();
-	if (invitationAccepted.isFailure) {
-		return Result.failure(invitationAccepted.error);
-	}
+		const now = new Date();
+		const invitationAccepted = invitation.accept(now);
+		if (invitationAccepted.isFailure) {
+			return Result.failure(invitationAccepted.error);
+		}
 
-	const newMember = WorkspaceMember.create({
-		userId: userId,
-		workspaceId: invitation.workspaceId,
-		role: invitation.role,
-	});
+		const newMember = WorkspaceMember.create({
+			userId: userId,
+			workspaceId: invitation.workspaceId,
+			role: invitation.role,
+		});
 
-	if (newMember.isFailure) {
-		return Result.failure(newMember.error);
-	}
+		if (newMember.isFailure) {
+			return Result.failure(newMember.error);
+		}
 
-	await unitOfWork.transaction(async ({ invitations, members }) => {
+		const updated = await invitations.updateIfPending(invitation, {
+			requireNotExpiredAt: now,
+		});
+
+		if (!updated) {
+			return Result.failure(workspaceInvitationErrors.STATE_CHANGED);
+		}
+
 		await members.addMember(newMember.value);
-		await invitations.update(invitation);
-	});
 
-	return Success.toResult();
+		return Success.toResult();
+	});
 };

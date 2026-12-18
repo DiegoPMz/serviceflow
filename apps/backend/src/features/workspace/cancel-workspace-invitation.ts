@@ -5,7 +5,7 @@ import type { WorkspaceInvitationRepository } from "./common/workspace-invitatio
 
 interface CancelWorkspaceInvitationCommand {
 	workspaceId: string;
-	invitationToken: string;
+	invitationTokenHash: string;
 }
 
 interface HandlerProps {
@@ -19,8 +19,8 @@ export const cancelWorkspaceInvitationHandler = async ({
 	workspaceInvitationRepository,
 	mailService,
 }: HandlerProps): Promise<Result<Deleted>> => {
-	const invitation = await workspaceInvitationRepository.findByToken(
-		command.invitationToken,
+	const invitation = await workspaceInvitationRepository.findByTokenHash(
+		command.invitationTokenHash,
 	);
 
 	if (!invitation || invitation.workspaceId !== command.workspaceId) {
@@ -33,7 +33,12 @@ export const cancelWorkspaceInvitationHandler = async ({
 		return Result.failure(cancelationResult.error);
 	}
 
-	await workspaceInvitationRepository.update(invitation);
+	const updated =
+		await workspaceInvitationRepository.updateIfPending(invitation);
+
+	if (!updated) {
+		return Result.failure(workspaceInvitationErrors.STATE_CHANGED);
+	}
 
 	if (invitation.emailId) {
 		mailService.cancelInvitationEmail(invitation.emailId).catch((error) => {

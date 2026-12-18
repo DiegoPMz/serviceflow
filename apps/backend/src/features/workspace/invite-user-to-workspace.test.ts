@@ -4,6 +4,7 @@ import { workspaceInvitations } from "@serviceflow/backend/shared/database";
 import { seedUser } from "@serviceflow/backend/shared/database/seeds/user.seeds";
 import {
 	addMember,
+	seedExpiredWorkspaceInvitation,
 	seedWorkspace,
 } from "@serviceflow/backend/shared/database/seeds/workspace.seeds";
 import { runTestInTransaction } from "@serviceflow/backend/shared/tests";
@@ -26,10 +27,17 @@ import {
 	WorkspaceInvitation,
 } from "./common/workspace-invitation.model";
 import { workspaceInvitationDrizzleRepository } from "./common/workspace-invitation-drizzle-repository";
+import {
+	generateWorkspaceInvitationToken,
+	hashWorkspaceInvitationToken,
+} from "./common/workspace-invitation-token";
 import { inviteUserToWorkspaceHandler } from "./invite-user-to-workspace";
 
 const APP_URL = "http://localhost:5173";
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+const tokenFromAcceptUrl = (acceptUrl: string | undefined): string =>
+	decodeURIComponent(acceptUrl?.split("/").at(-1) ?? "");
 
 const validCommand = (
 	inviterId: string,
@@ -98,7 +106,7 @@ describe("Invite-User-To-Workspace Integration Tests", () => {
 			expect(invitation?.email).toBe(command.email.toLowerCase());
 			expect(invitation?.workspaceId).toBe(workspaceId);
 			expect(invitation?.role).toBe("technician");
-			expect(invitation?.token).toHaveLength(21);
+			expect(invitation?.tokenHash).toHaveLength(64);
 			expect(invitation?.emailId).toBeDefined();
 
 			const now = Date.now();
@@ -113,9 +121,13 @@ describe("Invite-User-To-Workspace Integration Tests", () => {
 			expect(sent[0]?.to).toBe(command.email.toLowerCase());
 			expect(sent[0]?.workspaceName).toBe("Taller Central");
 			expect(sent[0]?.role).toBe("technician");
-			expect(sent[0]?.acceptUrl).toBe(
-				`${APP_URL}/invitaciones/aceptar?token=${invitation?.token}`,
+			const sentToken = tokenFromAcceptUrl(sent[0]?.acceptUrl);
+			expect(sent[0]?.acceptUrl).toBe(`${APP_URL}/invitacion/${sentToken}`);
+			expect(sentToken).toHaveLength(21);
+			expect(invitation?.tokenHash).toBe(
+				hashWorkspaceInvitationToken(sentToken),
 			);
+			expect(invitation?.tokenHash).not.toBe(sentToken);
 		});
 	});
 
@@ -135,7 +147,7 @@ describe("Invite-User-To-Workspace Integration Tests", () => {
 				firstMail,
 			);
 			expect(first.isSuccess).toBe(true);
-			const firstToken = sent[0]?.acceptUrl.split("token=")[1] as string;
+			const firstToken = tokenFromAcceptUrl(sent[0]?.acceptUrl);
 
 			sent.length = 0;
 			const second = await buildHandler(
@@ -156,10 +168,16 @@ describe("Invite-User-To-Workspace Integration Tests", () => {
 				);
 
 			expect(rows.length).toBe(1);
-			expect(rows[0]?.token).not.toBe(firstToken);
-			expect(rows[0]?.token).toHaveLength(21);
+			const secondToken = tokenFromAcceptUrl(sent[0]?.acceptUrl);
+			expect(secondToken).toHaveLength(21);
+			expect(secondToken).not.toBe(firstToken);
+			expect(rows[0]?.tokenHash).toBe(
+				hashWorkspaceInvitationToken(secondToken),
+			);
+			expect(rows[0]?.tokenHash).not.toBe(
+				hashWorkspaceInvitationToken(firstToken),
+			);
 			expect(sent.length).toBe(1);
-			expect(sent[0]?.acceptUrl).toContain(rows[0]?.token as string);
 		});
 	});
 
@@ -389,7 +407,9 @@ describe("Invite-User-To-Workspace Integration Tests", () => {
 
 			expect(rows.length).toBe(1);
 			expect(sent[0]?.to).toBe(email.toLowerCase());
-			expect(sent[0]?.acceptUrl).toContain(rows[0]?.token as string);
+			expect(rows[0]?.tokenHash).toBe(
+				hashWorkspaceInvitationToken(tokenFromAcceptUrl(sent[0]?.acceptUrl)),
+			);
 		});
 	});
 
@@ -431,6 +451,9 @@ describe("Invite-User-To-Workspace Integration Tests", () => {
 
 			const email = `invitee-${ulid()}@example.com`;
 			const created = WorkspaceInvitation.create({
+				tokenHash: hashWorkspaceInvitationToken(
+					generateWorkspaceInvitationToken(),
+				),
 				workspaceId,
 				role: "viewer",
 				email,
@@ -461,7 +484,387 @@ describe("Invite-User-To-Workspace Integration Tests", () => {
 			expect(invitation?.expiresAt.getTime()).toBeLessThan(
 				Date.now() + 3 * 24 * 60 * 60 * 1000,
 			);
-			expect(sent[0]?.acceptUrl).toContain(invitation?.token as string);
+			expect(invitation?.tokenHash).toBe(
+				hashWorkspaceInvitationToken(tokenFromAcceptUrl(sent[0]?.acceptUrl)),
+			);
+		});
+	});
+
+	test("Should reissue a rejected invitation with a new token and pending status", async () => {
+		await runTestInTransaction(async (tx) => {
+			const inviterId = await seedUser(tx);
+			const workspaceId = await seedWorkspace(tx);
+			await addMember(tx, { userId: inviterId, workspaceId });
+
+			const email = `invitee-${ulid()}@example.com`;
+			const sent: SendWorkspaceInvitationParams[] = [];
+			const first = await buildHandler(
+				tx,
+				validCommand(inviterId, workspaceId, email),
+				buildMailService(sent),
+			);
+			expect(first.isSuccess).toBe(true);
+			const firstHash = hashWorkspaceInvitationToken(
+				tokenFromAcceptUrl(sent[0]?.acceptUrl),
+			);
+
+			const [existing] = await tx
+				.select()
+				.from(workspaceInvitations)
+				.where(
+					and(
+						eq(workspaceInvitations.workspaceId, workspaceId),
+						eq(workspaceInvitations.email, email.toLowerCase()),
+					),
+				);
+			await tx
+				.update(workspaceInvitations)
+				.set({ status: "rejected", rejectedAt: new Date() })
+				.where(
+					eq(workspaceInvitations.tokenHash, existing?.tokenHash as string),
+				);
+
+			sent.length = 0;
+			const second = await buildHandler(
+				tx,
+				validCommand(inviterId, workspaceId, email),
+				buildMailService(sent),
+			);
+			expect(second.isSuccess).toBe(true);
+			expect(sent.length).toBe(1);
+
+			const [reissued] = await tx
+				.select()
+				.from(workspaceInvitations)
+				.where(
+					and(
+						eq(workspaceInvitations.workspaceId, workspaceId),
+						eq(workspaceInvitations.email, email.toLowerCase()),
+					),
+				);
+
+			expect(reissued?.status).toBe("pending");
+			expect(reissued?.rejectedAt).toBeNull();
+			expect(reissued?.tokenHash).toBe(
+				hashWorkspaceInvitationToken(tokenFromAcceptUrl(sent[0]?.acceptUrl)),
+			);
+			expect(reissued?.tokenHash).not.toBe(firstHash);
+		});
+	});
+
+	test("Should not renew an already accepted invitation", async () => {
+		await runTestInTransaction(async (tx) => {
+			const inviterId = await seedUser(tx);
+			const workspaceId = await seedWorkspace(tx);
+			await addMember(tx, { userId: inviterId, workspaceId });
+
+			const email = `invitee-${ulid()}@example.com`;
+			const sent: SendWorkspaceInvitationParams[] = [];
+			const first = await buildHandler(
+				tx,
+				validCommand(inviterId, workspaceId, email),
+				buildMailService(sent),
+			);
+			expect(first.isSuccess).toBe(true);
+
+			const [existing] = await tx
+				.select()
+				.from(workspaceInvitations)
+				.where(
+					and(
+						eq(workspaceInvitations.workspaceId, workspaceId),
+						eq(workspaceInvitations.email, email.toLowerCase()),
+					),
+				);
+			await tx
+				.update(workspaceInvitations)
+				.set({ status: "accepted", acceptedAt: new Date() })
+				.where(
+					eq(workspaceInvitations.tokenHash, existing?.tokenHash as string),
+				);
+
+			sent.length = 0;
+			const second = await buildHandler(
+				tx,
+				validCommand(inviterId, workspaceId, email),
+				buildMailService(sent),
+			);
+
+			expect(second.isFailure).toBe(true);
+			expect(second.error.code).toBe(
+				WORKSPACE_ERROR_CODES.INVITATION_CANNOT_RENEW_NON_PENDING,
+			);
+			expect(sent.length).toBe(0);
+		});
+	});
+
+	test("Should reject re-inviting a user with an active pending invitation when the role is different", async () => {
+		await runTestInTransaction(async (tx) => {
+			const inviterId = await seedUser(tx);
+			const workspaceId = await seedWorkspace(tx);
+			await addMember(tx, { userId: inviterId, workspaceId });
+
+			const email = `invitee-${ulid()}@example.com`;
+			const firstSent: SendWorkspaceInvitationParams[] = [];
+			const firstMail = buildMailService(firstSent);
+			const first = await buildHandler(
+				tx,
+				validCommand(inviterId, workspaceId, email, { role: "admin" }),
+				firstMail,
+			);
+			expect(first.isSuccess).toBe(true);
+			const firstHash = hashWorkspaceInvitationToken(
+				tokenFromAcceptUrl(firstSent[0]?.acceptUrl),
+			);
+
+			const secondSent: SendWorkspaceInvitationParams[] = [];
+			const secondMail = buildMailService(secondSent);
+			const second = await buildHandler(
+				tx,
+				validCommand(inviterId, workspaceId, email, { role: "viewer" }),
+				secondMail,
+			);
+
+			expect(second.isFailure).toBe(true);
+			expect(second.error.code).toBe(
+				WORKSPACE_ERROR_CODES.INVITATION_CANNOT_CHANGE_ROLE,
+			);
+			expect(secondSent.length).toBe(0);
+			expect(secondMail.cancelInvitationEmail).not.toHaveBeenCalled();
+
+			const [persisted] = await tx
+				.select()
+				.from(workspaceInvitations)
+				.where(
+					and(
+						eq(workspaceInvitations.workspaceId, workspaceId),
+						eq(workspaceInvitations.email, email.toLowerCase()),
+					),
+				);
+
+			expect(persisted?.status).toBe("pending");
+			expect(persisted?.role).toBe("admin");
+			expect(persisted?.tokenHash).toBe(firstHash);
+		});
+	});
+
+	test("Should allow renewing an expired pending invitation with the same role", async () => {
+		await runTestInTransaction(async (tx) => {
+			const inviterId = await seedUser(tx);
+			const workspaceId = await seedWorkspace(tx);
+			await addMember(tx, { userId: inviterId, workspaceId });
+
+			const email = `invitee-${ulid()}@example.com`;
+			const { invitation: expired } = await seedExpiredWorkspaceInvitation(tx, {
+				workspaceId,
+				email,
+			});
+
+			const sent: SendWorkspaceInvitationParams[] = [];
+			const result = await buildHandler(
+				tx,
+				validCommand(inviterId, workspaceId, email, { role: expired.role }),
+				buildMailService(sent),
+			);
+
+			expect(result.isSuccess).toBe(true);
+			expect(sent.length).toBe(1);
+			expect(sent[0]?.role).toBe(expired.role);
+
+			const allRows = await tx
+				.select()
+				.from(workspaceInvitations)
+				.where(eq(workspaceInvitations.workspaceId, workspaceId));
+			expect(allRows.length).toBe(1);
+
+			const [renewed] = allRows;
+
+			expect(renewed?.status).toBe("pending");
+			expect(renewed?.role).toBe(expired.role);
+			expect(renewed?.expiresAt.getTime()).toBeGreaterThan(Date.now());
+			expect(renewed?.tokenHash).not.toBe(expired.tokenHash);
+		});
+	});
+
+	test("Should reject renewing an expired pending invitation when the role is different", async () => {
+		await runTestInTransaction(async (tx) => {
+			const inviterId = await seedUser(tx);
+			const workspaceId = await seedWorkspace(tx);
+			await addMember(tx, { userId: inviterId, workspaceId });
+
+			const email = `invitee-${ulid()}@example.com`;
+			const { invitation: expired } = await seedExpiredWorkspaceInvitation(tx, {
+				workspaceId,
+				email,
+			});
+
+			const sent: SendWorkspaceInvitationParams[] = [];
+			const result = await buildHandler(
+				tx,
+				validCommand(inviterId, workspaceId, email, { role: "admin" }),
+				buildMailService(sent),
+			);
+
+			expect(result.isFailure).toBe(true);
+			expect(result.error.code).toBe(
+				WORKSPACE_ERROR_CODES.INVITATION_CANNOT_CHANGE_ROLE,
+			);
+			expect(sent.length).toBe(0);
+
+			const allRows = await tx
+				.select()
+				.from(workspaceInvitations)
+				.where(eq(workspaceInvitations.workspaceId, workspaceId));
+			expect(allRows.length).toBe(1);
+
+			const [persisted] = allRows;
+
+			expect(persisted?.status).toBe("pending");
+			expect(persisted?.role).toBe(expired.role);
+			expect(persisted?.tokenHash).toBe(expired.tokenHash);
+		});
+	});
+
+	test("Should reissue a cancelled invitation with a different role updating the persisted role and email", async () => {
+		await runTestInTransaction(async (tx) => {
+			const inviterId = await seedUser(tx);
+			const workspaceId = await seedWorkspace(tx);
+			await addMember(tx, { userId: inviterId, workspaceId });
+
+			const email = `invitee-${ulid()}@example.com`;
+			const firstSent: SendWorkspaceInvitationParams[] = [];
+			const first = await buildHandler(
+				tx,
+				validCommand(inviterId, workspaceId, email, { role: "viewer" }),
+				buildMailService(firstSent),
+			);
+			expect(first.isSuccess).toBe(true);
+			const firstHash = hashWorkspaceInvitationToken(
+				tokenFromAcceptUrl(firstSent[0]?.acceptUrl),
+			);
+
+			await tx
+				.update(workspaceInvitations)
+				.set({ status: "cancelled", cancelledAt: new Date() })
+				.where(eq(workspaceInvitations.tokenHash, firstHash));
+
+			const secondSent: SendWorkspaceInvitationParams[] = [];
+			const second = await buildHandler(
+				tx,
+				validCommand(inviterId, workspaceId, email, { role: "admin" }),
+				buildMailService(secondSent),
+			);
+
+			expect(second.isSuccess).toBe(true);
+			expect(secondSent.length).toBe(1);
+			expect(secondSent[0]?.role).toBe("admin");
+
+			const [reissued] = await tx
+				.select()
+				.from(workspaceInvitations)
+				.where(
+					and(
+						eq(workspaceInvitations.workspaceId, workspaceId),
+						eq(workspaceInvitations.email, email.toLowerCase()),
+					),
+				);
+
+			expect(reissued?.status).toBe("pending");
+			expect(reissued?.cancelledAt).toBeNull();
+			expect(reissued?.role).toBe("admin");
+			expect(reissued?.tokenHash).toBe(
+				hashWorkspaceInvitationToken(
+					tokenFromAcceptUrl(secondSent[0]?.acceptUrl),
+				),
+			);
+			expect(reissued?.tokenHash).not.toBe(firstHash);
+		});
+	});
+
+	test("Should reissue a rejected invitation with a different role updating the persisted role and email", async () => {
+		await runTestInTransaction(async (tx) => {
+			const inviterId = await seedUser(tx);
+			const workspaceId = await seedWorkspace(tx);
+			await addMember(tx, { userId: inviterId, workspaceId });
+
+			const email = `invitee-${ulid()}@example.com`;
+			const firstSent: SendWorkspaceInvitationParams[] = [];
+			const first = await buildHandler(
+				tx,
+				validCommand(inviterId, workspaceId, email, { role: "viewer" }),
+				buildMailService(firstSent),
+			);
+			expect(first.isSuccess).toBe(true);
+			const firstHash = hashWorkspaceInvitationToken(
+				tokenFromAcceptUrl(firstSent[0]?.acceptUrl),
+			);
+
+			await tx
+				.update(workspaceInvitations)
+				.set({ status: "rejected", rejectedAt: new Date() })
+				.where(eq(workspaceInvitations.tokenHash, firstHash));
+
+			const secondSent: SendWorkspaceInvitationParams[] = [];
+			const second = await buildHandler(
+				tx,
+				validCommand(inviterId, workspaceId, email, { role: "technician" }),
+				buildMailService(secondSent),
+			);
+
+			expect(second.isSuccess).toBe(true);
+			expect(secondSent.length).toBe(1);
+			expect(secondSent[0]?.role).toBe("technician");
+
+			const [reissued] = await tx
+				.select()
+				.from(workspaceInvitations)
+				.where(
+					and(
+						eq(workspaceInvitations.workspaceId, workspaceId),
+						eq(workspaceInvitations.email, email.toLowerCase()),
+					),
+				);
+
+			expect(reissued?.status).toBe("pending");
+			expect(reissued?.rejectedAt).toBeNull();
+			expect(reissued?.role).toBe("technician");
+			expect(reissued?.tokenHash).toBe(
+				hashWorkspaceInvitationToken(
+					tokenFromAcceptUrl(secondSent[0]?.acceptUrl),
+				),
+			);
+			expect(reissued?.tokenHash).not.toBe(firstHash);
+		});
+	});
+
+	test("Should return INVITATION_INVALID_ROLE when renewing an existing invitation with the owner role", async () => {
+		await runTestInTransaction(async (tx) => {
+			const inviterId = await seedUser(tx);
+			const workspaceId = await seedWorkspace(tx);
+			await addMember(tx, { userId: inviterId, workspaceId });
+
+			const email = `invitee-${ulid()}@example.com`;
+			const first = await buildHandler(
+				tx,
+				validCommand(inviterId, workspaceId, email, { role: "viewer" }),
+				buildMailService([]),
+			);
+			expect(first.isSuccess).toBe(true);
+
+			const sent: SendWorkspaceInvitationParams[] = [];
+			const second = await buildHandler(
+				tx,
+				validCommand(inviterId, workspaceId, email, {
+					role: "owner" as InvitationRole,
+				}),
+				buildMailService(sent),
+			);
+
+			expect(second.isFailure).toBe(true);
+			expect(second.error.code).toBe(
+				WORKSPACE_ERROR_CODES.INVITATION_INVALID_ROLE,
+			);
+			expect(sent.length).toBe(0);
 		});
 	});
 });

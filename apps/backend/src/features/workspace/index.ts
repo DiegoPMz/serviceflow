@@ -8,6 +8,7 @@ import type { PublicAssetStorage } from "@serviceflow/backend/shared/object-stor
 import {
 	confirmLogoUploadBodySchema,
 	createWorkspaceBodySchema,
+	invitationTokenHashSchema,
 	invitationTokenSchema,
 	inviteUserToWorkspaceBodySchema,
 	listWorkspaceInvitationsQuerySchema,
@@ -33,6 +34,7 @@ import type { WorkspaceRepository } from "./common/workspace-repository";
 import type { WorkspacesUnitOfWork } from "./common/workspaces.unit-of-work";
 import { confirmLogoUploadHandler } from "./confirm-logo-upload";
 import { createWorkspace } from "./create-workspace";
+import { getWorkspaceInvitationHandler } from "./get-workspace-invitation";
 import { getWorkspaceSummaryHandler } from "./get-workspace-summary";
 import { inviteUserToWorkspaceHandler } from "./invite-user-to-workspace";
 import { LogoUploadUrlHandler } from "./logo-upload-url";
@@ -190,6 +192,39 @@ export const workspaceRoutes = (
 				}
 
 				return status("OK");
+			},
+			{
+				params: t.Object({
+					token: invitationTokenSchema,
+				}),
+				workspaceAuth: {
+					enabled: false,
+				},
+			},
+		)
+
+		// ---------------------------------------------------------------------
+		// 4b. GET /v1/workspaces/invitations/:token - Detalle de invitación
+		// ---------------------------------------------------------------------
+		.get(
+			"/invitations/:token",
+			async ({ params, auth, status }) => {
+				const result = await getWorkspaceInvitationHandler({
+					query: {
+						userId: auth.userId,
+						token: params.token,
+					},
+					invitationRepository: deps.workspaceInvitationRepository,
+					userRepository: deps.userRepository,
+					workspaceRepository: deps.workspaceRepository,
+					publicAssetStorage: deps.publicAssetStorage,
+				});
+
+				if (result.isFailure) {
+					return status(result.error.statusCode, { ...result.error });
+				}
+
+				return status("OK", result.value);
 			},
 			{
 				params: t.Object({
@@ -414,15 +449,15 @@ export const workspaceRoutes = (
 		)
 
 		// ---------------------------------------------------------------------
-		// 11. PATCH /v1/workspaces/:workspaceId/invitations/:token - Cancelar invitación
+		// 11. PATCH /v1/workspaces/:workspaceId/invitations/:tokenHash - Cancelar invitación
 		// ---------------------------------------------------------------------
 		.patch(
-			"/:workspaceId/invitations/:token",
+			"/:workspaceId/invitations/:tokenHash",
 			async ({ params, status }) => {
 				const result = await cancelWorkspaceInvitationHandler({
 					command: {
 						workspaceId: params.workspaceId,
-						invitationToken: params.token,
+						invitationTokenHash: params.tokenHash,
 					},
 					workspaceInvitationRepository: deps.workspaceInvitationRepository,
 					mailService: deps.mailService,
@@ -437,7 +472,7 @@ export const workspaceRoutes = (
 			{
 				params: t.Object({
 					workspaceId: workspaceIdSchema,
-					token: invitationTokenSchema,
+					tokenHash: invitationTokenHashSchema,
 				}),
 				workspaceAuth: {
 					requiredRoles: [...OWNER_ADMIN_ROLES],

@@ -16,6 +16,7 @@ import type {
 } from "./common/workspace-invitation.model";
 import { WorkspaceInvitation } from "./common/workspace-invitation.model";
 import { workspaceInvitationDrizzleRepository } from "./common/workspace-invitation-drizzle-repository";
+import { hashWorkspaceInvitationToken } from "./common/workspace-invitation-token";
 import {
 	getPaginatedWorkspaceInvitations,
 	type WorkspaceInvitationOrderBy,
@@ -79,7 +80,7 @@ const seedInvitationAt = async (
 	{ email, createdAt, status, role = "viewer" }: SeedInvitationOptions,
 ): Promise<WorkspaceInvitation> => {
 	const invitation = WorkspaceInvitation.reconstitute({
-		token: nanoid(21),
+		tokenHash: hashWorkspaceInvitationToken(nanoid(21)),
 		workspaceId,
 		role,
 		email,
@@ -300,7 +301,7 @@ describe("Paginated-Workspace-Invitations Integration Tests", () => {
 					orderBy: "createdAt",
 					direction: "asc",
 					value: invitation.createdAt.toISOString(),
-					id: invitation.token,
+					id: invitation.tokenHash,
 				}),
 			).toString("base64");
 
@@ -486,7 +487,7 @@ describe("Paginated-Workspace-Invitations Integration Tests", () => {
 
 	// ── F. Read-model shape ─────────────────────────────────────────
 
-	test("Should return read-model with token, email, role, status and ISO issuedAt", async () => {
+	test("Should return read-model with tokenHash, email, role, status and ISO issuedAt", async () => {
 		await runTestInTransaction(async (tx) => {
 			const workspaceId = await seedWorkspace(tx, { name: "Taller" });
 			const createdAt = new Date(Date.now() - 60 * 60 * 1000);
@@ -501,7 +502,7 @@ describe("Paginated-Workspace-Invitations Integration Tests", () => {
 
 			expect(result.isSuccess).toBe(true);
 			const item = first(result.value.items);
-			expect(item.token).toBe(invitation.token);
+			expect(item.tokenHash).toBe(invitation.tokenHash);
 			expect(item.email).toBe(invitation.email);
 			expect(item.role).toBe("technician");
 			expect(item.status).toBe("pending");

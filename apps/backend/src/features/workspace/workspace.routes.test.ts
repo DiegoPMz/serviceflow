@@ -291,7 +291,7 @@ describe("Workspace HTTP Routes - Unit Tests", () => {
 			const paginatedResponse = {
 				items: [
 					{
-						token: "token-1",
+						tokenHash: "a".repeat(64),
 						email: "invitee@example.com",
 						role: "technician",
 						status: "pending",
@@ -502,24 +502,24 @@ describe("Workspace HTTP Routes - Unit Tests", () => {
 	});
 
 	// =========================================================================
-	// 7. PATCH /v1/workspaces/:workspaceId/invitations/:token
+	// 7. PATCH /v1/workspaces/:workspaceId/invitations/:tokenHash
 	// =========================================================================
-	describe("PATCH /v1/workspaces/:workspaceId/invitations/:token", () => {
+	describe("PATCH /v1/workspaces/:workspaceId/invitations/:tokenHash", () => {
 		const validWorkspaceId = "01H8X5Y9Z0123456789ABCDEF2";
-		const validToken = "invitation-token-123";
+		const validTokenHash = "a".repeat(64);
 
 		const cancelInvitation = (
 			workspaceId = validWorkspaceId,
-			token = validToken,
+			tokenHash = validTokenHash,
 		) =>
 			new Request(
-				`http://localhost/v1/workspaces/${workspaceId}/invitations/${token}`,
+				`http://localhost/v1/workspaces/${workspaceId}/invitations/${tokenHash}`,
 				{ method: "PATCH" },
 			);
 
 		const reconstituteInvitation = (overrides: Record<string, unknown> = {}) =>
 			WorkspaceInvitation.reconstitute({
-				token: validToken,
+				tokenHash: validTokenHash,
 				workspaceId: validWorkspaceId,
 				role: "viewer",
 				email: "invitee@example.com",
@@ -534,11 +534,25 @@ describe("Workspace HTTP Routes - Unit Tests", () => {
 				...overrides,
 			});
 
-		test("should return 404 for an empty token in the URL", async () => {
+		test("should return 404 for an empty token hash in the URL", async () => {
 			const app = createTestApp();
-			const response = await app.handle(cancelInvitation(validWorkspaceId, ""));
+			const response = await app.handle(
+				new Request(
+					`http://localhost/v1/workspaces/${validWorkspaceId}/invitations/`,
+					{ method: "PATCH" },
+				),
+			);
 
 			expect(response.status).toBe(404);
+		});
+
+		test("should return 422 when the token hash has an invalid format", async () => {
+			const app = createTestApp();
+			const response = await app.handle(
+				cancelInvitation(validWorkspaceId, "invitation-token-123"),
+			);
+
+			expect(response.status).toBe(422);
 		});
 
 		test("should return 422 when the workspace id is invalid", async () => {
@@ -586,8 +600,8 @@ describe("Workspace HTTP Routes - Unit Tests", () => {
 
 		test("should return 404 when the invitation is not found", async () => {
 			mockDeps.workspaceInvitationRepository = {
-				findByToken: mock(() => Promise.resolve(null)),
-				update: mock(() => Promise.resolve()),
+				findByTokenHash: mock(() => Promise.resolve(null)),
+				updateIfPending: mock(() => Promise.resolve(true)),
 			} as any;
 
 			const app = createTestApp();
@@ -597,16 +611,16 @@ describe("Workspace HTTP Routes - Unit Tests", () => {
 				workspaceInvitationErrors.NOT_FOUND.statusCode,
 			);
 			expect(
-				mockDeps.workspaceInvitationRepository.update,
+				mockDeps.workspaceInvitationRepository.updateIfPending,
 			).not.toHaveBeenCalled();
 		});
 
 		test("should return 400 when the invitation cannot be cancelled", async () => {
 			mockDeps.workspaceInvitationRepository = {
-				findByToken: mock(() =>
+				findByTokenHash: mock(() =>
 					Promise.resolve(reconstituteInvitation({ status: "accepted" })),
 				),
-				update: mock(() => Promise.resolve()),
+				updateIfPending: mock(() => Promise.resolve(true)),
 			} as any;
 
 			const app = createTestApp();
@@ -616,14 +630,28 @@ describe("Workspace HTTP Routes - Unit Tests", () => {
 				workspaceInvitationErrors.CANNOT_CANCEL_ACCEPTED.statusCode,
 			);
 			expect(
-				mockDeps.workspaceInvitationRepository.update,
+				mockDeps.workspaceInvitationRepository.updateIfPending,
 			).not.toHaveBeenCalled();
+		});
+
+		test("should return 409 when the invitation state changed before cancelling", async () => {
+			mockDeps.workspaceInvitationRepository = {
+				findByTokenHash: mock(() => Promise.resolve(reconstituteInvitation())),
+				updateIfPending: mock(() => Promise.resolve(false)),
+			} as any;
+
+			const app = createTestApp();
+			const response = await app.handle(cancelInvitation());
+
+			expect(response.status).toBe(
+				workspaceInvitationErrors.STATE_CHANGED.statusCode,
+			);
 		});
 
 		test("should return 200 when the invitation is successfully cancelled", async () => {
 			mockDeps.workspaceInvitationRepository = {
-				findByToken: mock(() => Promise.resolve(reconstituteInvitation())),
-				update: mock(() => Promise.resolve()),
+				findByTokenHash: mock(() => Promise.resolve(reconstituteInvitation())),
+				updateIfPending: mock(() => Promise.resolve(true)),
 			} as any;
 			mockDeps.mailService = {
 				cancelInvitationEmail: mock(() => Promise.resolve()),
@@ -634,7 +662,9 @@ describe("Workspace HTTP Routes - Unit Tests", () => {
 
 			expect(response.status).toBe(200);
 
-			expect(mockDeps.workspaceInvitationRepository.update).toHaveBeenCalled();
+			expect(
+				mockDeps.workspaceInvitationRepository.updateIfPending,
+			).toHaveBeenCalled();
 			expect(mockDeps.mailService.cancelInvitationEmail).toHaveBeenCalledWith(
 				"resend-msg-1",
 			);

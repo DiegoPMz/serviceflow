@@ -21,6 +21,7 @@ import { acceptWorkspaceInvitationHandler } from "./accept-workspace-invitation"
 import { workspaceMemberDrizzleRepository } from "./common/workspace-drizzle-member-repository";
 import { workspaceInvitationErrors } from "./common/workspace-invitation.errors";
 import { workspaceInvitationDrizzleRepository } from "./common/workspace-invitation-drizzle-repository";
+import { hashWorkspaceInvitationToken } from "./common/workspace-invitation-token";
 import { workspaceMemberErrors } from "./common/workspace-member.errors";
 import type {
 	WorkspacesRepositories,
@@ -72,23 +73,26 @@ const countInvitations = async (tx: DatabaseClient, token: string) => {
 	const rows = await tx
 		.select()
 		.from(workspaceInvitations)
-		.where(eq(workspaceInvitations.token, token));
+		.where(
+			eq(workspaceInvitations.tokenHash, hashWorkspaceInvitationToken(token)),
+		);
 	return rows;
 };
 
 describe("Accept-Workspace-Invitation Integration Tests", () => {
-	test("Should accept a valid invitation creating a member and marking the invitation as accepted", async () => {
+	test("Should accept a valid invitation creating a member with the invitation role", async () => {
 		await runTestInTransaction(async (tx) => {
 			const email = inviteEmail("invitado");
 			const userId = await seedUser(tx, { email });
 			const workspaceId = await seedWorkspace(tx);
-			const invitation = await seedWorkspaceInvitation(tx, {
+			const { token } = await seedWorkspaceInvitation(tx, {
 				workspaceId,
 				email,
+				role: "admin",
 			});
 
 			const result = await buildHandler(tx, {
-				token: invitation.token,
+				token,
 				userId,
 			});
 
@@ -96,32 +100,34 @@ describe("Accept-Workspace-Invitation Integration Tests", () => {
 
 			const memberships = await countMemberships(tx, userId, workspaceId);
 			expect(memberships.length).toBe(1);
-			expect(memberships[0]?.role).toBe("viewer");
+			expect(memberships[0]?.role).toBe("admin");
 
-			const remaining = await countInvitations(tx, invitation.token);
+			const remaining = await countInvitations(tx, token);
 			expect(remaining.length).toBe(1);
 			expect(remaining[0]?.status).toBe("accepted");
 			expect(remaining[0]?.acceptedAt).toBeDefined();
+			expect(remaining[0]?.tokenHash).toBe(hashWorkspaceInvitationToken(token));
+			expect(remaining[0]?.tokenHash).not.toBe(token);
 		});
 	});
 
 	test("Should return USER_NOT_FOUND when the user does not exist", async () => {
 		await runTestInTransaction(async (tx) => {
 			const workspaceId = await seedWorkspace(tx);
-			const invitation = await seedWorkspaceInvitation(tx, {
+			const { token } = await seedWorkspaceInvitation(tx, {
 				workspaceId,
 				email: inviteEmail("invitado"),
 			});
 
 			const result = await buildHandler(tx, {
-				token: invitation.token,
+				token,
 				userId: ulid(),
 			});
 
 			expect(result.isFailure).toBe(true);
 			expect(result.error.code).toBe(USER_ERROR_CODES.NOT_FOUND);
 
-			const stillThere = await countInvitations(tx, invitation.token);
+			const stillThere = await countInvitations(tx, token);
 			expect(stillThere.length).toBe(1);
 		});
 	});
@@ -150,21 +156,22 @@ describe("Accept-Workspace-Invitation Integration Tests", () => {
 			const email = inviteEmail("invitado");
 			const userId = await seedUser(tx, { email });
 			const workspaceId = await seedWorkspace(tx);
-			const invitation = await seedExpiredWorkspaceInvitation(tx, {
+			const { token } = await seedExpiredWorkspaceInvitation(tx, {
 				workspaceId,
 				email,
 			});
 
 			const result = await buildHandler(tx, {
-				token: invitation.token,
+				token,
 				userId,
 			});
 
 			expect(result.isFailure).toBe(true);
 			expect(result.error.code).toBe(workspaceInvitationErrors.EXPIRED.code);
 
-			const stillThere = await countInvitations(tx, invitation.token);
+			const stillThere = await countInvitations(tx, token);
 			expect(stillThere.length).toBe(1);
+			expect(stillThere[0]?.status).toBe("pending");
 
 			const memberships = await countMemberships(tx, userId, workspaceId);
 			expect(memberships.length).toBe(0);
@@ -175,13 +182,13 @@ describe("Accept-Workspace-Invitation Integration Tests", () => {
 		await runTestInTransaction(async (tx) => {
 			const userId = await seedUser(tx, { email: inviteEmail("usuario") });
 			const workspaceId = await seedWorkspace(tx);
-			const invitation = await seedWorkspaceInvitation(tx, {
+			const { token } = await seedWorkspaceInvitation(tx, {
 				workspaceId,
 				email: inviteEmail("destinatario"),
 			});
 
 			const result = await buildHandler(tx, {
-				token: invitation.token,
+				token,
 				userId,
 			});
 
@@ -190,7 +197,7 @@ describe("Accept-Workspace-Invitation Integration Tests", () => {
 				workspaceInvitationErrors.EMAIL_MISMATCH.code,
 			);
 
-			const still = await countInvitations(tx, invitation.token);
+			const still = await countInvitations(tx, token);
 			expect(still.length).toBe(1);
 
 			const memberships = await countMemberships(tx, userId, workspaceId);
@@ -203,13 +210,13 @@ describe("Accept-Workspace-Invitation Integration Tests", () => {
 			const email = inviteEmail("account").toLowerCase();
 			const userId = await seedUser(tx, { email: ` ${email.toUpperCase()} ` });
 			const workspaceId = await seedWorkspace(tx);
-			const invitation = await seedWorkspaceInvitation(tx, {
+			const { token } = await seedWorkspaceInvitation(tx, {
 				workspaceId,
 				email,
 			});
 
 			const result = await buildHandler(tx, {
-				token: invitation.token,
+				token,
 				userId,
 			});
 
@@ -218,7 +225,7 @@ describe("Accept-Workspace-Invitation Integration Tests", () => {
 			const memberships = await countMemberships(tx, userId, workspaceId);
 			expect(memberships.length).toBe(1);
 
-			const remaining = await countInvitations(tx, invitation.token);
+			const remaining = await countInvitations(tx, token);
 			expect(remaining.length).toBe(1);
 			expect(remaining[0]?.status).toBe("accepted");
 		});
@@ -229,19 +236,19 @@ describe("Accept-Workspace-Invitation Integration Tests", () => {
 			const email = inviteEmail("invitado");
 			const userId = await seedUser(tx, { email });
 			const workspaceId = await seedWorkspace(tx);
-			const invitation = await seedWorkspaceInvitation(tx, {
+			const { token } = await seedWorkspaceInvitation(tx, {
 				workspaceId,
 				email,
 			});
 
 			const first = await buildHandler(tx, {
-				token: invitation.token,
+				token,
 				userId,
 			});
 			expect(first.isSuccess).toBe(true);
 
 			const second = await buildHandler(tx, {
-				token: invitation.token,
+				token,
 				userId,
 			});
 			expect(second.isFailure).toBe(true);
@@ -260,21 +267,55 @@ describe("Accept-Workspace-Invitation Integration Tests", () => {
 			const userId = await seedUser(tx, { email });
 			const workspaceId = await seedWorkspace(tx);
 			await addMember(tx, { userId, workspaceId, role: "owner" });
-			const invitation = await seedWorkspaceInvitation(tx, {
+			const { token } = await seedWorkspaceInvitation(tx, {
 				workspaceId,
 				email,
 			});
 
 			const result = await buildHandler(tx, {
-				token: invitation.token,
+				token,
 				userId,
 			});
 
 			expect(result.isFailure).toBe(true);
 			expect(result.error).toEqual(workspaceMemberErrors.USER_ALREADY_MEMBER);
 
-			const stillThere = await countInvitations(tx, invitation.token);
+			const stillThere = await countInvitations(tx, token);
 			expect(stillThere.length).toBe(1);
+		});
+	});
+
+	test("Should allow only one acceptance when the same invitation is accepted concurrently", async () => {
+		await runTestInTransaction(async (tx) => {
+			const email = inviteEmail("invitado");
+			const userId = await seedUser(tx, { email });
+			const workspaceId = await seedWorkspace(tx);
+			const { token } = await seedWorkspaceInvitation(tx, {
+				workspaceId,
+				email,
+			});
+
+			const results = await Promise.all([
+				buildHandler(tx, { token, userId }),
+				buildHandler(tx, { token, userId }),
+			]);
+
+			const successes = results.filter((result) => result.isSuccess);
+			const failures = results.filter((result) => result.isFailure);
+
+			expect(successes.length).toBe(1);
+			expect(failures.length).toBe(1);
+			expect([
+				workspaceInvitationErrors.STATE_CHANGED.code,
+				workspaceInvitationErrors.ALREADY_ACCEPTED.code,
+				workspaceMemberErrors.USER_ALREADY_MEMBER.code,
+			]).toContain(failures[0]?.error.code ?? "");
+
+			const memberships = await countMemberships(tx, userId, workspaceId);
+			expect(memberships.length).toBe(1);
+
+			const remaining = await countInvitations(tx, token);
+			expect(remaining[0]?.status).toBe("accepted");
 		});
 	});
 });
