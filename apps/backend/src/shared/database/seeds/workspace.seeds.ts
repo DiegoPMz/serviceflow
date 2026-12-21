@@ -99,6 +99,7 @@ export const seedExpiredWorkspaceInvitation = async (
 ): Promise<SeededWorkspaceInvitation> => {
 	const token = generateWorkspaceInvitationToken();
 	const invitation = WorkspaceInvitation.reconstitute({
+		id: ulid(),
 		tokenHash: hashWorkspaceInvitationToken(token),
 		workspaceId: opts.workspaceId,
 		role: "viewer",

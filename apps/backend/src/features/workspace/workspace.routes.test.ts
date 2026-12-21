@@ -519,6 +519,7 @@ describe("Workspace HTTP Routes - Unit Tests", () => {
 
 		const reconstituteInvitation = (overrides: Record<string, unknown> = {}) =>
 			WorkspaceInvitation.reconstitute({
+				id: "01H8X5Y9Z0123456789ABCDEF3",
 				tokenHash: validTokenHash,
 				workspaceId: validWorkspaceId,
 				role: "viewer",

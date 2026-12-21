@@ -11,6 +11,7 @@ const buildInvitation = (overrides?: {
 	expiresAt?: Date;
 }) =>
 	WorkspaceInvitation.reconstitute({
+		id: "01H8X5Y9Z0123456789ABCDEF1",
 		tokenHash: "a".repeat(64),
 		workspaceId: "01H8X5Y9Z0123456789ABCDEF2",
 		role: overrides?.role ?? "viewer",

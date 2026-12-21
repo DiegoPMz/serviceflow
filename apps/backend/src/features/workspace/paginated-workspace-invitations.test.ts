@@ -80,6 +80,7 @@ const seedInvitationAt = async (
 	{ email, createdAt, status, role = "viewer" }: SeedInvitationOptions,
 ): Promise<WorkspaceInvitation> => {
 	const invitation = WorkspaceInvitation.reconstitute({
+		id: nanoid(26),
 		tokenHash: hashWorkspaceInvitationToken(nanoid(21)),
 		workspaceId,
 		role,

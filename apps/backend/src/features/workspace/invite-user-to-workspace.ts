@@ -55,10 +55,11 @@ export const inviteUserToWorkspaceHandler = async ({
 		return Result.failure(workspaceMemberErrors.USER_ALREADY_MEMBER);
 	}
 
-	const existingInvitation = await invitationRepository.findByEmailAndWorkspace(
-		email,
-		workspaceId,
-	);
+	const existingInvitation =
+		await invitationRepository.findLatestNonAcceptedByEmailAndWorkspace(
+			email,
+			workspaceId,
+		);
 
 	const [workspace, inviter] = await Promise.all([
 		workspaceRepository.getById(workspaceId),

@@ -1,4 +1,5 @@
 import { Result, Updated } from "@serviceflow/backend/shared/result";
+import { ulid } from "ulidx";
 import { workspaceInvitationErrors } from "./workspace-invitation.errors";
 import {
 	WORKSPACE_ROLES_ARRAY,
@@ -21,6 +22,7 @@ export type WorkspaceInvitationStatus =
 
 export class WorkspaceInvitation {
 	private constructor(
+		public readonly id: string,
 		private _tokenHash: string,
 		public readonly workspaceId: string,
 		private _role: InvitationRole,
@@ -243,6 +245,7 @@ export class WorkspaceInvitation {
 
 		return Result.success(
 			new WorkspaceInvitation(
+				ulid(),
 				tokenHash,
 				workspaceId.trim(),
 				role,
@@ -260,6 +263,7 @@ export class WorkspaceInvitation {
 	}
 
 	static reconstitute(props: {
+		id: string;
 		tokenHash: string;
 		workspaceId: string;
 		role: InvitationRole;
@@ -274,6 +278,7 @@ export class WorkspaceInvitation {
 		rejectedAt: Date | null;
 	}): WorkspaceInvitation {
 		return new WorkspaceInvitation(
+			props.id,
 			props.tokenHash,
 			props.workspaceId,
 			props.role,

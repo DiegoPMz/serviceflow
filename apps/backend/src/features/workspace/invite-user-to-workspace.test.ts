@@ -16,6 +16,8 @@ import { and, eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { ulid } from "ulidx";
 import { userDrizzleRepository } from "../user/common/user-drizzle-repository";
+import { acceptWorkspaceInvitationHandler } from "./accept-workspace-invitation";
+import { cancelWorkspaceInvitationHandler } from "./cancel-workspace-invitation";
 import type {
 	MailService,
 	SendWorkspaceInvitationParams,
@@ -31,7 +33,12 @@ import {
 	generateWorkspaceInvitationToken,
 	hashWorkspaceInvitationToken,
 } from "./common/workspace-invitation-token";
+import type {
+	WorkspacesRepositories,
+	WorkspacesUnitOfWork,
+} from "./common/workspaces.unit-of-work";
 import { inviteUserToWorkspaceHandler } from "./invite-user-to-workspace";
+import { removeWorkspaceMemberHandler } from "./remove-workspace-member";
 
 const APP_URL = "http://localhost:5173";
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -76,6 +83,25 @@ const buildHandler = (
 		userRepository: userDrizzleRepository(tx),
 		mailService,
 		appUrl: APP_URL,
+	});
+
+const buildUnitOfWork = (tx: DatabaseClient): WorkspacesUnitOfWork => ({
+	transaction: async <R>(
+		fn: (txRepos: WorkspacesRepositories) => Promise<R>,
+	): Promise<R> =>
+		fn({
+			invitations: workspaceInvitationDrizzleRepository(tx),
+			members: workspaceMemberDrizzleRepository(tx),
+		}),
+});
+
+const acceptInvitation = (tx: DatabaseClient, token: string, userId: string) =>
+	acceptWorkspaceInvitationHandler({
+		command: { token, userId },
+		invitationRepository: workspaceInvitationDrizzleRepository(tx),
+		memberRepository: workspaceMemberDrizzleRepository(tx),
+		userRepository: userDrizzleRepository(tx),
+		unitOfWork: buildUnitOfWork(tx),
 	});
 
 describe("Invite-User-To-Workspace Integration Tests", () => {
@@ -552,22 +578,55 @@ describe("Invite-User-To-Workspace Integration Tests", () => {
 		});
 	});
 
-	test("Should not renew an already accepted invitation", async () => {
+	test("Should create a new pending invitation when re-inviting an accepted invitation for a user who is no longer a member", async () => {
 		await runTestInTransaction(async (tx) => {
 			const inviterId = await seedUser(tx);
 			const workspaceId = await seedWorkspace(tx);
 			await addMember(tx, { userId: inviterId, workspaceId });
 
 			const email = `invitee-${ulid()}@example.com`;
-			const sent: SendWorkspaceInvitationParams[] = [];
+			const inviteeId = await seedUser(tx, { email });
+
+			const firstSent: SendWorkspaceInvitationParams[] = [];
 			const first = await buildHandler(
 				tx,
-				validCommand(inviterId, workspaceId, email),
-				buildMailService(sent),
+				validCommand(inviterId, workspaceId, email, { role: "viewer" }),
+				buildMailService(firstSent),
 			);
 			expect(first.isSuccess).toBe(true);
+			const firstToken = tokenFromAcceptUrl(firstSent[0]?.acceptUrl);
+			const firstHash = hashWorkspaceInvitationToken(firstToken);
 
-			const [existing] = await tx
+			const acceptedResult = await acceptInvitation(tx, firstToken, inviteeId);
+			expect(acceptedResult.isSuccess).toBe(true);
+
+			const [acceptedBefore] = await tx
+				.select()
+				.from(workspaceInvitations)
+				.where(eq(workspaceInvitations.tokenHash, firstHash));
+			expect(acceptedBefore?.status).toBe("accepted");
+
+			const removeResult = await removeWorkspaceMemberHandler({
+				command: {
+					workspaceId,
+					requesterUserId: inviterId,
+					targetUserId: inviteeId,
+				},
+				workspaceMemberRepository: workspaceMemberDrizzleRepository(tx),
+			});
+			expect(removeResult.isSuccess).toBe(true);
+
+			const sent: SendWorkspaceInvitationParams[] = [];
+			const second = await buildHandler(
+				tx,
+				validCommand(inviterId, workspaceId, email, { role: "admin" }),
+				buildMailService(sent),
+			);
+			expect(second.isSuccess).toBe(true);
+			expect(sent.length).toBe(1);
+			expect(sent[0]?.role).toBe("admin");
+
+			const rows = await tx
 				.select()
 				.from(workspaceInvitations)
 				.where(
@@ -576,25 +635,114 @@ describe("Invite-User-To-Workspace Integration Tests", () => {
 						eq(workspaceInvitations.email, email.toLowerCase()),
 					),
 				);
-			await tx
-				.update(workspaceInvitations)
-				.set({ status: "accepted", acceptedAt: new Date() })
-				.where(
-					eq(workspaceInvitations.tokenHash, existing?.tokenHash as string),
-				);
+			expect(rows.length).toBe(2);
 
-			sent.length = 0;
+			const accepted = rows.find((row) => row.id === acceptedBefore?.id);
+			expect(accepted).toBeDefined();
+			expect(accepted?.id).toBe(acceptedBefore?.id);
+			expect(accepted?.tokenHash).toBe(firstHash);
+			expect(accepted?.status).toBe("accepted");
+			expect(accepted?.role).toBe("viewer");
+			expect(accepted?.acceptedAt).toEqual(acceptedBefore?.acceptedAt);
+			expect(accepted?.expiresAt).toEqual(acceptedBefore?.expiresAt);
+
+			const pending = rows.find((row) => row.status === "pending");
+			expect(pending).toBeDefined();
+			expect(pending?.id).not.toBe(accepted?.id);
+			expect(pending?.tokenHash).toBe(
+				hashWorkspaceInvitationToken(tokenFromAcceptUrl(sent[0]?.acceptUrl)),
+			);
+			expect(pending?.tokenHash).not.toBe(firstHash);
+			expect(pending?.role).toBe("admin");
+			expect(pending?.acceptedAt).toBeNull();
+			expect(pending?.expiresAt.getTime()).toBeGreaterThan(Date.now());
+
+			const cancelResult = await cancelWorkspaceInvitationHandler({
+				command: {
+					workspaceId,
+					invitationTokenHash: pending?.tokenHash as string,
+				},
+				workspaceInvitationRepository: workspaceInvitationDrizzleRepository(tx),
+				mailService: {
+					sendWorkspaceInvitation: mock(async () => ({ emailId: "" })),
+					cancelInvitationEmail: mock(async () => {}),
+				} as MailService,
+			});
+			expect(cancelResult.isSuccess).toBe(true);
+
+			const rowsAfterCancel = await tx
+				.select()
+				.from(workspaceInvitations)
+				.where(
+					and(
+						eq(workspaceInvitations.workspaceId, workspaceId),
+						eq(workspaceInvitations.email, email.toLowerCase()),
+					),
+				);
+			const acceptedAfterCancel = rowsAfterCancel.find(
+				(row) => row.id === acceptedBefore?.id,
+			);
+			expect(acceptedAfterCancel?.status).toBe("accepted");
+			expect(acceptedAfterCancel?.tokenHash).toBe(firstHash);
+			expect(acceptedAfterCancel?.role).toBe("viewer");
+
+			const cancelled = rowsAfterCancel.find((row) => row.id === pending?.id);
+			expect(cancelled?.status).toBe("cancelled");
+		});
+	});
+
+	test("Should reject re-inviting an accepted invitation while the user is still a member", async () => {
+		await runTestInTransaction(async (tx) => {
+			const inviterId = await seedUser(tx);
+			const workspaceId = await seedWorkspace(tx);
+			await addMember(tx, { userId: inviterId, workspaceId });
+
+			const email = `invitee-${ulid()}@example.com`;
+			const inviteeId = await seedUser(tx, { email });
+
+			const firstSent: SendWorkspaceInvitationParams[] = [];
+			const first = await buildHandler(
+				tx,
+				validCommand(inviterId, workspaceId, email, { role: "viewer" }),
+				buildMailService(firstSent),
+			);
+			expect(first.isSuccess).toBe(true);
+			const firstToken = tokenFromAcceptUrl(firstSent[0]?.acceptUrl);
+			const firstHash = hashWorkspaceInvitationToken(firstToken);
+
+			const acceptedResult = await acceptInvitation(tx, firstToken, inviteeId);
+			expect(acceptedResult.isSuccess).toBe(true);
+
+			const [acceptedBefore] = await tx
+				.select()
+				.from(workspaceInvitations)
+				.where(eq(workspaceInvitations.tokenHash, firstHash));
+
+			const sent: SendWorkspaceInvitationParams[] = [];
 			const second = await buildHandler(
 				tx,
-				validCommand(inviterId, workspaceId, email),
+				validCommand(inviterId, workspaceId, email, { role: "admin" }),
 				buildMailService(sent),
 			);
 
 			expect(second.isFailure).toBe(true);
-			expect(second.error.code).toBe(
-				WORKSPACE_ERROR_CODES.INVITATION_CANNOT_RENEW_NON_PENDING,
-			);
+			expect(second.error.code).toBe(WORKSPACE_ERROR_CODES.USER_ALREADY_MEMBER);
 			expect(sent.length).toBe(0);
+
+			const rows = await tx
+				.select()
+				.from(workspaceInvitations)
+				.where(
+					and(
+						eq(workspaceInvitations.workspaceId, workspaceId),
+						eq(workspaceInvitations.email, email.toLowerCase()),
+					),
+				);
+			expect(rows.length).toBe(1);
+			expect(rows[0]?.id).toBe(acceptedBefore?.id);
+			expect(rows[0]?.status).toBe("accepted");
+			expect(rows[0]?.role).toBe("viewer");
+			expect(rows[0]?.acceptedAt).toEqual(acceptedBefore?.acceptedAt);
 		});
 	});
 

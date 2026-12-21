@@ -36,6 +36,7 @@ export const workspaceInvitationDrizzleRepository = (
 ): WorkspaceInvitationRepository => ({
 	save: async (invitation: WorkspaceInvitation): Promise<void> => {
 		await db.insert(workspaceInvitations).values({
+			id: invitation.id,
 			tokenHash: invitation.tokenHash,
 			workspaceId: invitation.workspaceId,
 			role: invitation.role,
@@ -65,12 +66,7 @@ export const workspaceInvitationDrizzleRepository = (
 				expiresAt: invitation.expiresAt,
 				createdAt: invitation.createdAt,
 			})
-			.where(
-				and(
-					eq(workspaceInvitations.workspaceId, invitation.workspaceId),
-					eq(workspaceInvitations.email, invitation.email),
-				),
-			);
+			.where(eq(workspaceInvitations.id, invitation.id));
 	},
 
 	updateIfPending: async (
@@ -78,8 +74,7 @@ export const workspaceInvitationDrizzleRepository = (
 		options?: { requireNotExpiredAt?: Date },
 	): Promise<boolean> => {
 		const conditions = [
-			eq(workspaceInvitations.workspaceId, invitation.workspaceId),
-			eq(workspaceInvitations.email, invitation.email),
+			eq(workspaceInvitations.id, invitation.id),
 			eq(workspaceInvitations.status, "pending"),
 		];
 
@@ -116,17 +111,29 @@ export const workspaceInvitationDrizzleRepository = (
 		return toModel(entity);
 	},
 
-	findByEmailAndWorkspace: async (
+	findLatestNonAcceptedByEmailAndWorkspace: async (
 		email: string,
 		workspaceId: string,
 	): Promise<WorkspaceInvitation | null> => {
-		const entity = await db.query.workspaceInvitations.findFirst({
-			where: (invitations, { and, eq }) =>
+		const [entity] = await db
+			.select()
+			.from(workspaceInvitations)
+			.where(
 				and(
-					eq(invitations.email, email.toLowerCase().trim()),
-					eq(invitations.workspaceId, workspaceId),
+					eq(workspaceInvitations.email, email.toLowerCase().trim()),
+					eq(workspaceInvitations.workspaceId, workspaceId),
+					inArray(workspaceInvitations.status, [
+						"pending",
+						"cancelled",
+						"rejected",
+					]),
 				),
-		});
+			)
+			.orderBy(
+				desc(workspaceInvitations.createdAt),
+				desc(workspaceInvitations.id),
+			)
+			.limit(1);
 
 		if (!entity) return null;
 		return toModel(entity);
@@ -256,6 +263,7 @@ const toModel = (
 	entity: typeof workspaceInvitations.$inferSelect,
 ): WorkspaceInvitation =>
 	WorkspaceInvitation.reconstitute({
+		id: entity.id,
 		tokenHash: entity.tokenHash,
 		workspaceId: entity.workspaceId,
 		role: entity.role as InvitationRole,

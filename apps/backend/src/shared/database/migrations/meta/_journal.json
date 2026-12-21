@@ -36,6 +36,20 @@
       "when": 1795656552725,
       "tag": "0004_talented_otto_octavius",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797449309135,
+      "tag": "0005_invitation_token_hash",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797896589576,
+      "tag": "0006_invitation_id",
+      "breakpoints": true
     }
   ]
 }

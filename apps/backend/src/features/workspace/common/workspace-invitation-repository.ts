@@ -23,7 +23,7 @@ export interface WorkspaceInvitationRepository
 
 	findByTokenHash(tokenHash: string): Promise<WorkspaceInvitation | null>;
 
-	findByEmailAndWorkspace(
+	findLatestNonAcceptedByEmailAndWorkspace(
 		email: string,
 		workspaceId: string,
 	): Promise<WorkspaceInvitation | null>;
