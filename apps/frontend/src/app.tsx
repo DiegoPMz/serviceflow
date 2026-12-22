@@ -1,6 +1,11 @@
 /** biome-ignore-all lint/style/noNonNullAssertion: <> */
 import { useAuth } from "@clerk/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+	MutationCache,
+	QueryCache,
+	QueryClient,
+	QueryClientProvider,
+} from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef } from "react";
 import { routeTree } from "./routeTree.gen";
@@ -22,7 +27,18 @@ declare module "@tanstack/react-router" {
 	}
 }
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+	queryCache: new QueryCache({
+		onError: (error) => {
+			void handleGlobalApiError(error, { queryClient, router });
+		},
+	}),
+	mutationCache: new MutationCache({
+		onError: (error) => {
+			void handleGlobalApiError(error, { queryClient, router });
+		},
+	}),
+});
 
 export function App() {
 	const auth = useAuth();
@@ -32,6 +48,16 @@ export function App() {
 	useEffect(() => {
 		getTokenRef.current = auth.getToken;
 	});
+
+	const previousUserId = useRef(auth.userId);
+
+	useEffect(() => {
+		if (previousUserId.current && previousUserId.current !== auth.userId) {
+			queryClient.clear();
+		}
+
+		previousUserId.current = auth.userId;
+	}, [auth.userId]);
 
 	const eden = useMemo(() => {
 		if (!auth.isLoaded) return null;

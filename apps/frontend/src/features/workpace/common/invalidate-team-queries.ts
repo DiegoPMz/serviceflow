@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { workspaceKeys } from "./workspace-query-keys";
 
 export async function invalidateTeamQueries(
 	queryClient: QueryClient,
@@ -6,13 +7,13 @@ export async function invalidateTeamQueries(
 ) {
 	await Promise.all([
 		queryClient.invalidateQueries({
-			queryKey: ["workspace-members", "paginated", workspaceId],
+			queryKey: workspaceKeys.members(workspaceId),
 		}),
 		queryClient.invalidateQueries({
-			queryKey: ["workspace-invitations", "paginated", workspaceId],
+			queryKey: workspaceKeys.invitations(workspaceId),
 		}),
 		queryClient.invalidateQueries({
-			queryKey: ["workspace-summary", workspaceId],
+			queryKey: workspaceKeys.summary(workspaceId),
 		}),
 	]);
 }
