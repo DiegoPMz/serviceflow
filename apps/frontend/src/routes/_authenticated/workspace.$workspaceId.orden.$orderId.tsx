@@ -19,7 +19,7 @@ export const Route = createFileRoute(
 	loader: ({ context, params }) =>
 		context.queryClient.query({
 			...getOrderDetailsQueryOptions(context.eden, params),
-			staleTime: "static",
+			staleTime: Infinity,
 		}),
 
 	onError: (error: unknown) => {

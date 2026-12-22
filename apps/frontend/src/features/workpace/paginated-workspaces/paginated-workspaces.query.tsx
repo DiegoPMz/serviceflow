@@ -27,7 +27,7 @@ export const paginatedWorkspacesInfiniteQueryOptions = ({
 			"paginated",
 			{ limit, orderBy, direction, search },
 		],
-		queryFn: async ({ pageParam }) => {
+		queryFn: async ({ pageParam, signal }) => {
 			const { data, error } = await eden.v1.workspaces.get({
 				query: {
 					limit,
@@ -36,6 +36,7 @@ export const paginatedWorkspacesInfiniteQueryOptions = ({
 					direction,
 					search,
 				},
+				fetch: { signal },
 			});
 
 			if (error) normalizeEdenError(error);
@@ -44,7 +45,9 @@ export const paginatedWorkspacesInfiniteQueryOptions = ({
 		initialPageParam: undefined as string | undefined,
 		getNextPageParam: (lastPage) =>
 			lastPage.hasNextPage ? lastPage.cursor : undefined,
-		staleTime: "static",
+		staleTime: Infinity,
+		refetchOnWindowFocus: "always",
+		refetchOnReconnect: "always",
 	});
 
 export function useGetPaginatedWorkspaces(eden: Eden, props?: Props) {

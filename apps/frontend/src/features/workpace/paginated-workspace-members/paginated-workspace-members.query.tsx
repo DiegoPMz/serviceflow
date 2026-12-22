@@ -3,6 +3,7 @@ import {
 	keepPreviousData,
 	useInfiniteQuery,
 } from "@tanstack/react-query";
+import { workspaceKeys } from "@/features/workpace/common/workspace-query-keys";
 import type { Eden } from "@/shared/http/client";
 import { normalizeEdenError } from "@/shared/lib/normalize-eden-error";
 
@@ -26,12 +27,10 @@ export const paginatedWorkspaceMembersInfiniteQueryOptions = (
 ) =>
 	infiniteQueryOptions({
 		queryKey: [
-			"workspace-members",
-			"paginated",
-			workspaceId,
+			...workspaceKeys.members(workspaceId),
 			{ limit, orderBy, direction, search },
 		],
-		queryFn: async ({ pageParam }) => {
+		queryFn: async ({ pageParam, signal }) => {
 			const { data, error } = await eden.v1
 				.workspaces({ workspaceId })
 				.members.get({
@@ -42,6 +41,7 @@ export const paginatedWorkspaceMembersInfiniteQueryOptions = (
 						direction,
 						search,
 					},
+					fetch: { signal },
 				});
 
 			if (error) normalizeEdenError(error);
@@ -51,8 +51,9 @@ export const paginatedWorkspaceMembersInfiniteQueryOptions = (
 		getNextPageParam: (lastPage) =>
 			lastPage.hasNextPage ? lastPage.cursor : undefined,
 		placeholderData: keepPreviousData,
-		staleTime: "static",
+		staleTime: Infinity,
 		gcTime: 30 * 60 * 1000,
+		refetchOnReconnect: "always",
 	});
 
 export function useGetPaginatedWorkspaceMembers(eden: Eden, props: Props) {

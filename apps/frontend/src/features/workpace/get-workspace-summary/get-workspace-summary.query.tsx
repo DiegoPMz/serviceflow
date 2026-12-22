@@ -1,4 +1,5 @@
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { workspaceKeys } from "@/features/workpace/common/workspace-query-keys";
 import type { Eden } from "@/shared/http/client";
 import { normalizeEdenError } from "@/shared/lib/normalize-eden-error";
 
@@ -8,16 +9,18 @@ interface Props {
 
 export function getWorkspaceSummaryQueryOptions(eden: Eden, props: Props) {
 	return queryOptions({
-		queryKey: ["workspace-summary", props.workspaceId],
-		queryFn: async () => {
+		queryKey: workspaceKeys.summary(props.workspaceId),
+		queryFn: async ({ signal }) => {
 			const { data, error } = await eden.v1
 				.workspaces({ workspaceId: props.workspaceId })
-				.get();
+				.get({ fetch: { signal } });
 
 			if (error) normalizeEdenError(error);
 			return data;
 		},
-		staleTime: "static",
+		staleTime: Infinity,
+		refetchOnWindowFocus: "always",
+		refetchOnReconnect: "always",
 	});
 }
 

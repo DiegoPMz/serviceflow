@@ -24,7 +24,7 @@ export const Route = createFileRoute(
 		try {
 			await context.queryClient.query({
 				...getClientDetailsQueryOptions(context.eden, params),
-				staleTime: "static",
+				staleTime: Infinity,
 			});
 		} catch (error) {
 			if (

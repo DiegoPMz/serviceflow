@@ -27,7 +27,7 @@ export const paginatedDevicesInfiniteQueryOptions = (
 			workspaceId,
 			{ limit, orderBy, direction, search, clientId },
 		],
-		queryFn: async ({ pageParam }) => {
+		queryFn: async ({ pageParam, signal }) => {
 			const { data, error } = await eden.v1
 				.workspaces({ workspaceId })
 				.devices.get({
@@ -39,6 +39,7 @@ export const paginatedDevicesInfiniteQueryOptions = (
 						search,
 						clientId,
 					},
+					fetch: { signal },
 				});
 
 			if (error) normalizeEdenError(error);

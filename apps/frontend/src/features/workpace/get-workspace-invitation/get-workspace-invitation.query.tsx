@@ -32,7 +32,7 @@ export function getWorkspaceInvitationQueryOptions(
 
 			return data as WorkspaceInvitationDetails;
 		},
-		staleTime: "static",
+		staleTime: Infinity,
 	});
 }
 

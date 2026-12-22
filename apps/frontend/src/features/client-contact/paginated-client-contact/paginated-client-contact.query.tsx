@@ -27,7 +27,7 @@ export const paginatedClientContactsInfiniteQueryOptions = (
 			clientId,
 			{ limit, orderBy, direction, search },
 		],
-		queryFn: async ({ pageParam }) => {
+		queryFn: async ({ pageParam, signal }) => {
 			const { data, error } = await eden.v1
 				.workspaces({ workspaceId })
 				.clients({ clientId })
@@ -39,6 +39,7 @@ export const paginatedClientContactsInfiniteQueryOptions = (
 						direction,
 						search,
 					},
+					fetch: { signal },
 				});
 
 			if (error) normalizeEdenError(error);

@@ -16,10 +16,13 @@ export function recentActivitiesQueryKey(workspaceId: string) {
 export function recentActivitiesQueryOptions(eden: Eden, props: Props) {
 	return queryOptions({
 		queryKey: recentActivitiesQueryKey(props.workspaceId),
-		queryFn: async (): Promise<RecentActivities> => {
+		queryFn: async ({ signal }): Promise<RecentActivities> => {
 			const { data, error } = await eden.v1
 				.workspaces({ workspaceId: props.workspaceId })
-				.activities.get({ query: { limit: RECENT_ACTIVITIES_LIMIT } });
+				.activities.get({
+					query: { limit: RECENT_ACTIVITIES_LIMIT },
+					fetch: { signal },
+				});
 
 			if (error) normalizeEdenError(error);
 			return data;

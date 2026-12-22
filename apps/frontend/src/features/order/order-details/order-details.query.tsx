@@ -15,11 +15,11 @@ export function orderDetailsQueryKey(workspaceId: string, orderId: string) {
 export function getOrderDetailsQueryOptions(eden: Eden, props: Props) {
 	return queryOptions({
 		queryKey: orderDetailsQueryKey(props.workspaceId, props.orderId),
-		queryFn: async (): Promise<OrderDetails> => {
+		queryFn: async ({ signal }): Promise<OrderDetails> => {
 			const { data, error } = await eden.v1
 				.workspaces({ workspaceId: props.workspaceId })
 				.orders({ orderId: props.orderId })
-				.get();
+				.get({ fetch: { signal } });
 
 			if (error) {
 				normalizeEdenError(error);

@@ -16,11 +16,11 @@ export function clientDetailsQueryKey(workspaceId: string, clientId: string) {
 export function getClientDetailsQueryOptions(eden: Eden, props: Props) {
 	return queryOptions({
 		queryKey: clientDetailsQueryKey(props.workspaceId, props.clientId),
-		queryFn: async (): Promise<ClientDetails> => {
+		queryFn: async ({ signal }): Promise<ClientDetails> => {
 			const { data, error } = await eden.v1
 				.workspaces({ workspaceId: props.workspaceId })
 				.clients({ clientId: props.clientId })
-				.get();
+				.get({ fetch: { signal } });
 
 			if (error) {
 				normalizeEdenError(error);

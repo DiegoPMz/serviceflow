@@ -23,7 +23,7 @@ export function getPaginatedOrdersQueryOptions(
 			props.deviceId,
 			props.direction,
 		],
-		queryFn: async (): Promise<PaginatedOrders> => {
+		queryFn: async ({ signal }): Promise<PaginatedOrders> => {
 			const { data, error } = await eden.v1
 				.workspaces({ workspaceId: props.workspaceId })
 				.orders.get({
@@ -35,6 +35,7 @@ export function getPaginatedOrdersQueryOptions(
 						status: props.status,
 						deviceId: props.deviceId,
 					},
+					fetch: { signal },
 				});
 
 			if (error) normalizeEdenError(error);
