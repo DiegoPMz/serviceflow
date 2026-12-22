@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Check, ChevronDown, Loader2, Plus, RefreshCw } from "lucide-react";
 import { useState } from "react";
-import { useWorkspaceContext } from "../layouts/workspace-context";
+import { useWorkspaceSwitcher } from "../layouts/use-workspace.hook";
 import { getInitials } from "../lib/get-initials";
 import { Button, buttonVariants } from "./ui/button";
 import {
@@ -17,7 +17,7 @@ import {
 import { Skeleton } from "./ui/skeleton";
 
 export function WorkspaceSwitcherMobile() {
-	const { workspace, workspaceList, switchWorkspace } = useWorkspaceContext();
+	const { workspace, workspaceList, switchWorkspace } = useWorkspaceSwitcher();
 	const [open, setOpen] = useState(false);
 
 	const {

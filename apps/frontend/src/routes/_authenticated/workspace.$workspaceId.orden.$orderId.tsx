@@ -27,12 +27,11 @@ export const Route = createFileRoute(
 			return;
 		}
 
-		const redirectCodes = new Set<string>([
-			ORDER_ERROR_CODES.NOT_FOUND,
-			WORKSPACE_ERROR_CODES.NOT_A_MEMBER,
-		]);
+		if (error.code === WORKSPACE_ERROR_CODES.NOT_A_MEMBER) {
+			throw redirect({ to: "/" });
+		}
 
-		if (redirectCodes.has(error.code)) {
+		if (error.code === ORDER_ERROR_CODES.NOT_FOUND) {
 			toast.error("No se pudo acceder a esta orden.", {
 				description:
 					"La orden no existe o ya no tienes acceso a este workspace. Te redirigiremos al selector de workspaces.",

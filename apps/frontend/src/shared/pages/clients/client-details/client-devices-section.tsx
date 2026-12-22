@@ -11,7 +11,7 @@ import {
 } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import type { Eden } from "@/shared/http/client";
-import { useWorkspaceContext } from "@/shared/layouts/workspace-context";
+import { useWorkspacePermissions } from "@/shared/layouts/use-workspace.hook";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { ClientDevicesSectionSkeleton } from "./client-devices-section-skeleton";
 import {
@@ -33,7 +33,7 @@ export function ClientDevicesSection({
 	workspaceId,
 	clientId,
 }: ClientDevicesSectionProps) {
-	const { permissions } = useWorkspaceContext();
+	const permissions = useWorkspacePermissions();
 	const [search, setSearch] = useState("");
 	const [createOpen, setCreateOpen] = useState(false);
 

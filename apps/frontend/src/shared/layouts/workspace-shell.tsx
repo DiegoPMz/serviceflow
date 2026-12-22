@@ -1,4 +1,4 @@
-import { Link, useParams, useRouteContext } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import {
 	Home,
@@ -17,25 +17,9 @@ import { WorkspaceSwitcherMobile } from "../components/workspace-switcher-mobile
 import { AccountDrawer } from "./account-drawer";
 import { MobileNavLink } from "./mobile-nav-link";
 import { SidebarLink } from "./sidebar-link";
-import { useWorkspaceContext, WorkspaceProvider } from "./workspace-context";
+import { useCurrentWorkspace } from "./use-workspace.hook";
 
 export function WorkspaceShell({ children }: PropsWithChildren) {
-	const { eden } = useRouteContext({
-		from: "/_authenticated/workspace/$workspaceId",
-	});
-
-	const { workspaceId } = useParams({
-		from: "/_authenticated/workspace/$workspaceId",
-	});
-
-	return (
-		<WorkspaceProvider eden={eden} workspaceId={workspaceId}>
-			<WorkspaceShellFrame>{children}</WorkspaceShellFrame>
-		</WorkspaceProvider>
-	);
-}
-
-function WorkspaceShellFrame({ children }: PropsWithChildren) {
 	return (
 		<div className="relative h-screen overflow-hidden bg-background text-foreground antialiased">
 			<div className="mx-auto flex h-full max-w-360">
@@ -137,7 +121,7 @@ function SidebarNavigation() {
 }
 
 function SidebarAccount() {
-	const { workspace } = useWorkspaceContext();
+	const { workspace } = useCurrentWorkspace();
 
 	return (
 		<div className="mt-auto min-w-full">

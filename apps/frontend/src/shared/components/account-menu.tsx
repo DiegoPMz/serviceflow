@@ -1,4 +1,5 @@
 import { useClerk, useUser } from "@clerk/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { LogOut } from "lucide-react";
 import { createContext, type ReactNode, use } from "react";
@@ -41,6 +42,7 @@ export function AccountMenu({
 }) {
 	const { isLoaded, isSignedIn, user } = useUser();
 	const { signOut } = useClerk();
+	const queryClient = useQueryClient();
 
 	if (!isLoaded || !isSignedIn) {
 		return (
@@ -54,6 +56,7 @@ export function AccountMenu({
 	}
 
 	const handleSignOut = async () => {
+		queryClient.clear();
 		if (onSignOut) onSignOut();
 		await signOut();
 	};

@@ -3,6 +3,7 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { getWorkspaceSummaryQueryOptions } from "@/features/workpace/get-workspace-summary";
 import { paginatedWorkspacesInfiniteQueryOptions } from "@/features/workpace/paginated-workspaces";
+import { useWorkspaceRealtime } from "@/features/workpace/workspace-realtime";
 import { WorkspaceShell } from "@/shared/layouts/workspace-shell";
 import { WorkspaceShellSkeleton } from "@/shared/layouts/workspace-shell-skeleton";
 import { ApiError } from "@/shared/lib/api-error";
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/_authenticated/workspace/$workspaceId")({
 					workspaceId: params.workspaceId,
 				}),
 			),
+
 			context.queryClient
 				.infiniteQuery({
 					...paginatedWorkspacesInfiniteQueryOptions({ eden: context.eden }),
@@ -31,12 +33,11 @@ export const Route = createFileRoute("/_authenticated/workspace/$workspaceId")({
 			return;
 		}
 
-		const redirectCodes = new Set<string>([
-			WORKSPACE_ERROR_CODES.NOT_FOUND,
-			WORKSPACE_ERROR_CODES.NOT_A_MEMBER,
-		]);
+		if (error.code === WORKSPACE_ERROR_CODES.NOT_A_MEMBER) {
+			throw redirect({ to: "/" });
+		}
 
-		if (redirectCodes.has(error.code)) {
+		if (error.code === WORKSPACE_ERROR_CODES.NOT_FOUND) {
 			toast.error("No pudimos acceder a este workspace.", {
 				description:
 					"Es posible que haya sido eliminado o que ya no tengas acceso. Te llevaremos al selector de workspaces.",
@@ -51,6 +52,10 @@ export const Route = createFileRoute("/_authenticated/workspace/$workspaceId")({
 });
 
 function RouteComponent() {
+	const { workspaceId } = Route.useParams();
+
+	useWorkspaceRealtime({ workspaceId });
+
 	return (
 		<WorkspaceShell>
 			<Outlet />

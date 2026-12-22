@@ -14,7 +14,7 @@ import {
 } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import type { Eden } from "@/shared/http/client";
-import { useWorkspaceContext } from "@/shared/layouts/workspace-context";
+import { useWorkspacePermissions } from "@/shared/layouts/use-workspace.hook";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { ClientDetailEmptyState } from "../client-detail-empty-state";
 import { ClientContactItem } from "./client-contact-item";
@@ -34,7 +34,7 @@ export function ClientContactsSection({
 	workspaceId,
 	clientId,
 }: ClientContactsSectionProps) {
-	const { permissions } = useWorkspaceContext();
+	const permissions = useWorkspacePermissions();
 	const canManage = permissions.canManageClientContacts;
 
 	const [search, setSearch] = useState("");

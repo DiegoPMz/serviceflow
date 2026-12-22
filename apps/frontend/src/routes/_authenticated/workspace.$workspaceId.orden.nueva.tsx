@@ -1,4 +1,5 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { WORKSPACE_ERROR_CODES } from "@serviceflow/error-codes";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -7,6 +8,8 @@ import {
 	useCreateOrder,
 } from "@/features/order/create-order";
 import { useGenerateOrderDocument } from "@/features/order/generate-order-document";
+import { getWorkspacePermissions } from "@/features/workpace/common/workspace-permissions";
+import { getWorkspaceSummaryQueryOptions } from "@/features/workpace/get-workspace-summary";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import { Button } from "@/shared/components/ui/button";
 import { ApiError } from "@/shared/lib/api-error";
@@ -19,6 +22,34 @@ import { ServiceDetailsSection } from "@/shared/pages/nueva-orden/service-detail
 export const Route = createFileRoute(
 	"/_authenticated/workspace/$workspaceId/orden/nueva",
 )({
+	beforeLoad: async ({ context, params }) => {
+		try {
+			const summary = await context.queryClient.query({
+				...getWorkspaceSummaryQueryOptions(context.eden, {
+					workspaceId: params.workspaceId,
+				}),
+				staleTime: 0,
+			});
+
+			if (!getWorkspacePermissions(summary.userRole).canCreateOrders) {
+				toast.error("Tu rol no permite crear órdenes.");
+
+				throw redirect({
+					to: "/workspace/$workspaceId",
+					params: { workspaceId: params.workspaceId },
+				});
+			}
+		} catch (error) {
+			if (
+				error instanceof ApiError &&
+				error.code === WORKSPACE_ERROR_CODES.NOT_A_MEMBER
+			) {
+				throw redirect({ to: "/" });
+			}
+
+			throw error;
+		}
+	},
 	component: RouteComponent,
 });
 

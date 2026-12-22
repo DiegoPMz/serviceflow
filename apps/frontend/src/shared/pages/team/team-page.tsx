@@ -106,7 +106,7 @@ export function TeamPage({ workspaceId, eden }: TeamPageProps) {
 				)}
 			</Tabs>
 
-			{dialog?.type === "changeRole" && (
+			{dialog?.type === "changeRole" && policy.canManageTeam && (
 				<ChangeRoleDialog
 					eden={eden}
 					workspaceId={workspaceId}
@@ -116,7 +116,7 @@ export function TeamPage({ workspaceId, eden }: TeamPageProps) {
 				/>
 			)}
 
-			{dialog?.type === "removeMember" && (
+			{dialog?.type === "removeMember" && policy.canManageTeam && (
 				<RemoveMemberDialog
 					eden={eden}
 					workspaceId={workspaceId}
@@ -126,7 +126,7 @@ export function TeamPage({ workspaceId, eden }: TeamPageProps) {
 				/>
 			)}
 
-			{dialog?.type === "revokeInvitation" && (
+			{dialog?.type === "revokeInvitation" && policy.canManageTeam && (
 				<RevokeInvitationDialog
 					eden={eden}
 					workspaceId={workspaceId}

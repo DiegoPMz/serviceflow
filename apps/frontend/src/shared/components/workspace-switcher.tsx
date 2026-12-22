@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronDown, Loader2, Plus, RefreshCw } from "lucide-react";
-import { useWorkspaceContext } from "../layouts/workspace-context";
+import { useWorkspaceSwitcher } from "../layouts/use-workspace.hook";
 import { getInitials } from "../lib/get-initials";
 import { Button } from "./ui/button";
 import {
@@ -15,7 +15,7 @@ import {
 import { Skeleton } from "./ui/skeleton";
 
 export function WorkspaceSwitcher() {
-	const { workspace, workspaceList, switchWorkspace } = useWorkspaceContext();
+	const { workspace, workspaceList, switchWorkspace } = useWorkspaceSwitcher();
 
 	const {
 		items,
