@@ -1,7 +1,9 @@
 export type RealtimeEventType =
 	| "ORDER_CREATED"
 	| "ORDER_UPDATED"
-	| "STATUS_CHANGED";
+	| "STATUS_CHANGED"
+	| "MEMBER_ROLE_CHANGED"
+	| "MEMBER_REMOVED";
 
 export interface PublishMessageInput<TData = unknown> {
 	topic: string;

@@ -3,9 +3,11 @@ import { WORKSPACE_ROLES_ARRAY } from "@serviceflow/backend/features/workspace/c
 import Elysia from "elysia";
 import type { AuthPlugin } from "../http/auth-plugin";
 import { workspaceAuthPlugin } from "../http/workspace-auth-plugin";
+import type { RealtimeConnections } from "./realtime-connections";
 
 export interface RealtimeRouterDependencies {
 	workspaceAuthorization: WorkspaceAuthorization;
+	connections: RealtimeConnections;
 }
 
 export const realtimeRouter = (
@@ -23,9 +25,26 @@ export const realtimeRouter = (
 			},
 			(app) =>
 				app.ws("/workspaces/:workspaceId", {
-					open({ data, subscribe }) {
-						const { workspaceId } = data.params;
-						subscribe(`workspace:${workspaceId}`);
+					open(ws) {
+						const { workspaceId } = ws.data.params;
+						const { userId } = ws.data.auth;
+
+						ws.subscribe(`workspace:${workspaceId}`);
+						deps.connections.register({
+							workspaceId,
+							userId,
+							connection: ws,
+						});
+					},
+					close(ws) {
+						const { workspaceId } = ws.data.params;
+						const { userId } = ws.data.auth;
+
+						deps.connections.unregister({
+							workspaceId,
+							userId,
+							connection: ws,
+						});
 					},
 				}),
 		);

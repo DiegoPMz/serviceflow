@@ -5,6 +5,8 @@ import type {
 import type { AuthPlugin } from "@serviceflow/backend/shared/http/auth-plugin";
 import { workspaceAuthPlugin } from "@serviceflow/backend/shared/http/workspace-auth-plugin";
 import type { PublicAssetStorage } from "@serviceflow/backend/shared/object-storage/storage-service";
+import type { RealtimeConnections } from "@serviceflow/backend/shared/realtime/realtime-connections";
+import type { RealtimePublisher } from "@serviceflow/backend/shared/realtime/realtime-publisher";
 import {
 	confirmLogoUploadBodySchema,
 	createWorkspaceBodySchema,
@@ -30,6 +32,10 @@ import {
 	WORKSPACE_ROLES_ARRAY,
 } from "./common/workspace-member.model";
 import type { WorkspaceMemberRepository } from "./common/workspace-member.repository";
+import {
+	publishMemberRemoved,
+	publishMemberRoleChanged,
+} from "./common/workspace-realtime-events";
 import type { WorkspaceRepository } from "./common/workspace-repository";
 import type { WorkspacesUnitOfWork } from "./common/workspaces.unit-of-work";
 import { confirmLogoUploadHandler } from "./confirm-logo-upload";
@@ -63,6 +69,8 @@ export interface WorkspaceDependencies {
 	userRepository: UserRepository;
 	appUrl: string;
 	db: DatabaseClient | DatabaseType;
+	realtimePublisher: RealtimePublisher;
+	realtimeConnections: RealtimeConnections;
 }
 
 const OWNER_ADMIN_ROLES = [WORKSPACE_ROLES.OWNER, WORKSPACE_ROLES.ADMIN];
@@ -485,7 +493,7 @@ export const workspaceRoutes = (
 		// ---------------------------------------------------------------------
 		.patch(
 			"/:workspaceId/members/:memberId",
-			async ({ params, body, status }) => {
+			async ({ params, body, auth, status }) => {
 				const result = await updateWorkspaceMemberRoleHandler({
 					command: {
 						workspaceId: params.workspaceId,
@@ -498,6 +506,16 @@ export const workspaceRoutes = (
 				if (result.isFailure) {
 					return status(result.error.statusCode, { ...result.error });
 				}
+
+				await publishMemberRoleChanged(
+					deps.realtimePublisher,
+					params.workspaceId,
+					{
+						userId: params.memberId,
+						role: body.role,
+						actorUserId: auth.userId,
+					},
+				);
 
 				return status("OK");
 			},
@@ -531,6 +549,15 @@ export const workspaceRoutes = (
 				if (result.isFailure) {
 					return status(result.error.statusCode, { ...result.error });
 				}
+
+				await publishMemberRemoved(deps.realtimePublisher, params.workspaceId, {
+					userId: result.value.memberId,
+					actorUserId: auth.userId,
+				});
+				deps.realtimeConnections.closeUser(
+					params.workspaceId,
+					result.value.memberId,
+				);
 
 				return status("OK", result.value);
 			},

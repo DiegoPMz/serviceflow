@@ -44,6 +44,14 @@ describe("Workspace HTTP Routes - Unit Tests", () => {
 			userRepository: {} as any,
 			appUrl: "https://app.test.com",
 			db: {} as any,
+			realtimePublisher: {
+				publish: mock(() => Promise.resolve()),
+			},
+			realtimeConnections: {
+				register: mock(() => {}),
+				unregister: mock(() => {}),
+				closeUser: mock(() => {}),
+			},
 		};
 	});
 
@@ -763,6 +771,16 @@ describe("Workspace HTTP Routes - Unit Tests", () => {
 			expect(response.status).toBe(200);
 
 			expect(mockDeps.memberRepository.update).toHaveBeenCalled();
+			expect(mockDeps.realtimePublisher.publish).toHaveBeenCalledWith({
+				topic: `workspace:${validWorkspaceId}`,
+				event: "MEMBER_ROLE_CHANGED",
+				data: {
+					userId: validMemberId,
+					role: "admin",
+					actorUserId: mockUserId,
+				},
+			});
+			expect(mockDeps.realtimeConnections.closeUser).not.toHaveBeenCalled();
 		});
 
 		test("should return 400 when trying to change the role of the owner", async () => {
@@ -788,6 +806,7 @@ describe("Workspace HTTP Routes - Unit Tests", () => {
 				workspaceMemberErrors.CANNOT_CHANGE_OWNER_ROLE.statusCode,
 			);
 			expect(mockDeps.memberRepository.update).not.toHaveBeenCalled();
+			expect(mockDeps.realtimePublisher.publish).not.toHaveBeenCalled();
 		});
 
 		test("should return 404 when the target member does not belong to the workspace", async () => {
@@ -889,6 +908,18 @@ describe("Workspace HTTP Routes - Unit Tests", () => {
 			const body = await response.json();
 			expect(body.memberId).toBe(validMemberId);
 			expect(mockDeps.memberRepository.remove).toHaveBeenCalled();
+			expect(mockDeps.realtimePublisher.publish).toHaveBeenCalledWith({
+				topic: `workspace:${validWorkspaceId}`,
+				event: "MEMBER_REMOVED",
+				data: {
+					userId: validMemberId,
+					actorUserId: mockUserId,
+				},
+			});
+			expect(mockDeps.realtimeConnections.closeUser).toHaveBeenCalledWith(
+				validWorkspaceId,
+				validMemberId,
+			);
 		});
 
 		test("should return 400 when trying to remove the workspace owner", async () => {
@@ -908,6 +939,8 @@ describe("Workspace HTTP Routes - Unit Tests", () => {
 				workspaceMemberErrors.CANNOT_REMOVE_OWNER.statusCode,
 			);
 			expect(mockDeps.memberRepository.remove).not.toHaveBeenCalled();
+			expect(mockDeps.realtimePublisher.publish).not.toHaveBeenCalled();
+			expect(mockDeps.realtimeConnections.closeUser).not.toHaveBeenCalled();
 		});
 
 		test("should return 400 when the user tries to remove themselves", async () => {

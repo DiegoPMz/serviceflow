@@ -17,10 +17,16 @@ import Elysia from "elysia";
 import { ulid } from "ulidx";
 import { Result } from "../result";
 import { realtimeRouter } from "./realtime.routes";
+import {
+	createRealtimeConnections,
+	MEMBER_REMOVED_CLOSE_CODE,
+	MEMBER_REMOVED_CLOSE_REASON,
+} from "./realtime-connections";
 
 describe("Realtime Router WebSocket Integration Tests", () => {
 	let app: Elysia;
 	let baseUrl: string;
+	const realtimeConnections = createRealtimeConnections();
 
 	const mockExecute = mock((role?: string) =>
 		Promise.resolve(Result.success({ role: role ?? WORKSPACE_ROLES.ADMIN })),
@@ -46,6 +52,7 @@ describe("Realtime Router WebSocket Integration Tests", () => {
 			.use(
 				realtimeRouter(mockAuthPlugin as any, {
 					workspaceAuthorization: mockWorkspaceAuthorization as any,
+					connections: realtimeConnections,
 				}),
 			)
 			.listen(0) as unknown as Elysia;
@@ -146,6 +153,40 @@ describe("Realtime Router WebSocket Integration Tests", () => {
 
 		expect(receivedMessage.event).toBe("ORDER_CREATED");
 		expect(receivedMessage.data).toEqual({ orderId });
+
+		ws.close();
+	});
+
+	test("should close the removed user's socket with the member-removed code", async () => {
+		const workspaceId = ulid();
+		const wsUrl = `${baseUrl}/v1/realtime/workspaces/${workspaceId}`;
+		const ws = new WebSocket(wsUrl);
+
+		await new Promise((resolve) => (ws.onopen = resolve));
+
+		const closed = new Promise<CloseEvent>((resolve) => {
+			ws.onclose = (event) => resolve(event);
+		});
+
+		realtimeConnections.closeUser(workspaceId, mockAuthUserId);
+
+		const event = await closed;
+		expect(event.code).toBe(MEMBER_REMOVED_CLOSE_CODE);
+		expect(event.reason).toBe(MEMBER_REMOVED_CLOSE_REASON);
+	});
+
+	test("should keep other users' sockets open when one user is removed", async () => {
+		const workspaceId = ulid();
+		const wsUrl = `${baseUrl}/v1/realtime/workspaces/${workspaceId}`;
+		const ws = new WebSocket(wsUrl);
+
+		await new Promise((resolve) => (ws.onopen = resolve));
+
+		realtimeConnections.closeUser(workspaceId, "another-user");
+
+		await new Promise((resolve) => setTimeout(resolve, 50));
+
+		expect(ws.readyState).toBe(WebSocket.OPEN);
 
 		ws.close();
 	});

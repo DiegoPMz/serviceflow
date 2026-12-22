@@ -45,6 +45,7 @@ import { createR2PublicAssetStorage } from "./shared/object-storage/cloudflare-r
 import { s3Client } from "./shared/object-storage/s3-client";
 import { BunWebSocketAdapter } from "./shared/realtime/bun-websocket";
 import { realtimeRouter } from "./shared/realtime/realtime.routes";
+import { createRealtimeConnections } from "./shared/realtime/realtime-connections";
 
 const userRepository = userDrizzleRepository(db);
 
@@ -100,6 +101,7 @@ const mailService =
 let serverInstance: Server | undefined;
 
 const realtimePublisher = new BunWebSocketAdapter(() => serverInstance);
+const realtimeConnections = createRealtimeConnections();
 
 export const app = new Elysia()
 	.use(openapi())
@@ -116,6 +118,7 @@ export const app = new Elysia()
 	.use(
 		realtimeRouter(auth, {
 			workspaceAuthorization,
+			connections: realtimeConnections,
 		}),
 	)
 	.use(
@@ -135,6 +138,8 @@ export const app = new Elysia()
 			userRepository,
 			appUrl: appConfig.url,
 			db,
+			realtimePublisher,
+			realtimeConnections,
 		}),
 	)
 	.use(
