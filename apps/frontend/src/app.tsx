@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef } from "react";
+import { historyTracker } from "./router/historyTracker";
 import { routeTree } from "./routeTree.gen";
 import { Toaster } from "./shared/components/ui/sonner";
 import { createEden } from "./shared/http/client";
@@ -31,6 +32,21 @@ const router = createRouter({
 			});
 		}
 	},
+});
+
+router.subscribe(
+	"onBeforeNavigate",
+	({ fromLocation, toLocation, pathChanged }) => {
+		historyTracker.handleBeforeNavigate({
+			fromHref: fromLocation?.href,
+			toHref: toLocation.href,
+			pathChanged,
+		});
+	},
+);
+
+router.subscribe("onResolved", ({ toLocation }) => {
+	historyTracker.confirmNavigation(toLocation.href);
 });
 
 declare module "@tanstack/react-router" {

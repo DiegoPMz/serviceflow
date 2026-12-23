@@ -57,5 +57,19 @@
 		"vite": "8.1.0",
 		"vite-plugin-pwa": "1.3.0",
 		"workbox-window": "7.4.1"
+	},
+	"intent": {
+		"skills": [
+			"@tanstack/router-core#router-core",
+			"@tanstack/router-core#router-core/auth-and-guards",
+			"@tanstack/router-core#router-core/code-splitting",
+			"@tanstack/router-core#router-core/data-loading",
+			"@tanstack/router-core#router-core/navigation",
+			"@tanstack/router-core#router-core/not-found-and-errors",
+			"@tanstack/router-core#router-core/path-params",
+			"@tanstack/router-core#router-core/search-params",
+			"@tanstack/router-core#router-core/type-safety",
+			"@tanstack/router-plugin#router-plugin"
+		]
 	}
 }
