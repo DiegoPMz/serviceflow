@@ -15,6 +15,7 @@ const publicAssetStorageStub: PublicAssetStorage = {
 	getPublicUrl: (key) => `https://cdn.tecnofix.test/${key}`,
 	getFileBase64: async () => "",
 	fileExists: async () => false,
+	deleteFile: async () => {},
 	createUploadPresignedUrl: async () => "",
 };
 

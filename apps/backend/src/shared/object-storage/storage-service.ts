@@ -30,6 +30,8 @@ export interface PublicAssetStorage {
 
 	fileExists(key: string): Promise<boolean>;
 
+	deleteFile(key: string): Promise<void>;
+
 	createUploadPresignedUrl(values: {
 		key: string;
 		contentType: "image/jpeg" | "image/png";

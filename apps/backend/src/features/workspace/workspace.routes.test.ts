@@ -3,6 +3,8 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { Result } from "@serviceflow/backend/shared/result";
 import Elysia from "elysia";
+import { workspaceErrors } from "./common/workspace.errors";
+import { Workspace } from "./common/workspace.model";
 import { workspaceInvitationErrors } from "./common/workspace-invitation.errors";
 import { WorkspaceInvitation } from "./common/workspace-invitation.model";
 import { workspaceMemberErrors } from "./common/workspace-member.errors";
@@ -220,6 +222,259 @@ describe("Workspace HTTP Routes - Unit Tests", () => {
 			);
 
 			expect(response.status).toBe(422);
+		});
+	});
+
+	// =========================================================================
+	// 4b. POST /v1/workspaces/:workspaceId/logo/update-url
+	// =========================================================================
+	describe("POST /v1/workspaces/:workspaceId/logo/update-url", () => {
+		const validWorkspaceId = "01H8X5Y9Z0123456789ABCDEF2";
+
+		const reconstituteWorkspace = (logoKey: string | null) =>
+			Workspace.reconstitute({
+				id: validWorkspaceId,
+				name: "Taller Central",
+				createdAt: new Date("2024-01-01T00:00:00.000Z"),
+				updatedAt: new Date("2024-01-02T00:00:00.000Z"),
+				orderCount: 0,
+				prefix: "ABCD",
+				ownerId: mockUserId,
+				workspaceCompany: {
+					name: "Taller Central SA",
+					phone: "5512345678",
+					email: "contacto@taller.mx",
+					address: "Calle 123",
+					logoKey,
+				},
+			});
+
+		const buildRequest = (
+			body: unknown = { mimeType: "image/png", fileExtension: "png" },
+		) =>
+			new Request(
+				`http://localhost/v1/workspaces/${validWorkspaceId}/logo/update-url`,
+				{
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify(body),
+				},
+			);
+
+		test("should return 403 when the user lacks the required roles", async () => {
+			mockDeps.workspaceAuthorization.excecute = mock(() =>
+				Promise.resolve(
+					Result.failure<WorkspaceMember>(
+						workspaceMemberErrors.INSUFFICIENT_PERMISSIONS,
+					),
+				),
+			);
+
+			const app = createTestApp();
+			const response = await app.handle(buildRequest());
+
+			expect(mockDeps.workspaceAuthorization.excecute).toHaveBeenCalledWith({
+				workspaceId: validWorkspaceId,
+				userId: mockUserId,
+				requiredRoles: [WORKSPACE_ROLES.OWNER, WORKSPACE_ROLES.ADMIN],
+			});
+			expect(response.status).toBe(403);
+		});
+
+		test("should return 422 when the body is invalid", async () => {
+			const app = createTestApp();
+			const response = await app.handle(
+				buildRequest({ mimeType: "text/plain", fileExtension: "txt" }),
+			);
+
+			expect(response.status).toBe(422);
+		});
+
+		test("should return LOGO_NOT_REGISTERED when the workspace has no logo", async () => {
+			mockDeps.workspaceRepository = {
+				getById: mock(() => Promise.resolve(reconstituteWorkspace(null))),
+			} as any;
+			const createUploadPresignedUrl = mock(async () => "");
+			mockDeps.publicAssetStorage = {
+				createUploadPresignedUrl,
+			} as any;
+
+			const app = createTestApp();
+			const response = await app.handle(buildRequest());
+
+			expect(response.status).toBe(
+				workspaceErrors.LOGO_NOT_REGISTERED.statusCode,
+			);
+			expect((await response.json()).code).toBe(
+				workspaceErrors.LOGO_NOT_REGISTERED.code,
+			);
+			expect(createUploadPresignedUrl).not.toHaveBeenCalled();
+		});
+
+		test("should return 200 with the upload URL when the workspace has a logo", async () => {
+			mockDeps.workspaceRepository = {
+				getById: mock(() =>
+					Promise.resolve(
+						reconstituteWorkspace(
+							`workspaces/${validWorkspaceId}/logo-100.png`,
+						),
+					),
+				),
+			} as any;
+			mockDeps.publicAssetStorage = {
+				createUploadPresignedUrl: mock(
+					async ({ key }: { key: string }) => `https://upload.test/${key}`,
+				),
+			} as any;
+
+			const app = createTestApp();
+			const response = await app.handle(buildRequest());
+
+			expect(response.status).toBe(200);
+
+			const body = await response.json();
+			expect(body.workspaceKey).toContain(validWorkspaceId);
+			expect(body.workspaceKey).toEndWith(".png");
+			expect(body.uploadUrl).toBe(`https://upload.test/${body.workspaceKey}`);
+		});
+	});
+
+	// =========================================================================
+	// 4c. PATCH /v1/workspaces/:workspaceId/logo
+	// =========================================================================
+	describe("PATCH /v1/workspaces/:workspaceId/logo", () => {
+		const validWorkspaceId = "01H8X5Y9Z0123456789ABCDEF2";
+		const previousLogoKey = `workspaces/${validWorkspaceId}/logo-100.png`;
+		const newLogoKey = `workspaces/${validWorkspaceId}/logo-200.jpg`;
+
+		const reconstituteWorkspace = (logoKey: string | null) =>
+			Workspace.reconstitute({
+				id: validWorkspaceId,
+				name: "Taller Central",
+				createdAt: new Date("2024-01-01T00:00:00.000Z"),
+				updatedAt: new Date("2024-01-02T00:00:00.000Z"),
+				orderCount: 0,
+				prefix: "ABCD",
+				ownerId: mockUserId,
+				workspaceCompany: {
+					name: "Taller Central SA",
+					phone: "5512345678",
+					email: "contacto@taller.mx",
+					address: "Calle 123",
+					logoKey,
+				},
+			});
+
+		const buildRequest = (body: unknown = { fileKey: newLogoKey }) =>
+			new Request(`http://localhost/v1/workspaces/${validWorkspaceId}/logo`, {
+				method: "PATCH",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(body),
+			});
+
+		test("should return 403 when the user lacks the required roles", async () => {
+			mockDeps.workspaceAuthorization.excecute = mock(() =>
+				Promise.resolve(
+					Result.failure<WorkspaceMember>(
+						workspaceMemberErrors.INSUFFICIENT_PERMISSIONS,
+					),
+				),
+			);
+
+			const app = createTestApp();
+			const response = await app.handle(buildRequest());
+
+			expect(mockDeps.workspaceAuthorization.excecute).toHaveBeenCalledWith({
+				workspaceId: validWorkspaceId,
+				userId: mockUserId,
+				requiredRoles: [WORKSPACE_ROLES.OWNER, WORKSPACE_ROLES.ADMIN],
+			});
+			expect(response.status).toBe(403);
+		});
+
+		test("should return 422 when the fileKey is empty", async () => {
+			const app = createTestApp();
+			const response = await app.handle(buildRequest({ fileKey: "" }));
+
+			expect(response.status).toBe(422);
+		});
+
+		test("should return LOGO_NOT_REGISTERED when the workspace has no logo", async () => {
+			const update = mock(() => Promise.resolve());
+			mockDeps.workspaceRepository = {
+				getById: mock(() => Promise.resolve(reconstituteWorkspace(null))),
+				update,
+			} as any;
+			const deleteFile = mock(async () => {});
+			mockDeps.publicAssetStorage = {
+				fileExists: mock(async () => true),
+				deleteFile,
+			} as any;
+
+			const app = createTestApp();
+			const response = await app.handle(buildRequest());
+
+			expect(response.status).toBe(
+				workspaceErrors.LOGO_NOT_REGISTERED.statusCode,
+			);
+			expect((await response.json()).code).toBe(
+				workspaceErrors.LOGO_NOT_REGISTERED.code,
+			);
+			expect(update).not.toHaveBeenCalled();
+			expect(deleteFile).not.toHaveBeenCalled();
+		});
+
+		test("should return 200 and replace the logo when the file belongs to the workspace", async () => {
+			const workspace = reconstituteWorkspace(previousLogoKey);
+			const update = mock(() => Promise.resolve());
+			const deleteFile = mock(async () => {});
+			mockDeps.workspaceRepository = {
+				getById: mock(() => Promise.resolve(workspace)),
+				update,
+			} as any;
+			mockDeps.publicAssetStorage = {
+				fileExists: mock(async () => true),
+				deleteFile,
+			} as any;
+
+			const app = createTestApp();
+			const response = await app.handle(buildRequest());
+
+			expect(response.status).toBe(200);
+			expect(workspace.company.logoKey).toBe(newLogoKey);
+			expect(update).toHaveBeenCalledTimes(1);
+			expect(deleteFile).toHaveBeenCalledWith(previousLogoKey);
+		});
+
+		test("should return LOGO_FILE_NOT_FOUND when the fileKey belongs to another workspace", async () => {
+			const update = mock(() => Promise.resolve());
+			const deleteFile = mock(async () => {});
+			mockDeps.workspaceRepository = {
+				getById: mock(() =>
+					Promise.resolve(reconstituteWorkspace(previousLogoKey)),
+				),
+				update,
+			} as any;
+			mockDeps.publicAssetStorage = {
+				fileExists: mock(async () => true),
+				deleteFile,
+			} as any;
+
+			const app = createTestApp();
+			const response = await app.handle(
+				buildRequest({
+					fileKey: "workspaces/01H8X5Y9Z0123456789ABCDEF3/logo-300.jpg",
+				}),
+			);
+
+			expect(response.status).toBe(
+				workspaceErrors.LOGO_FILE_NOT_FOUND.statusCode,
+			);
+			expect((await response.json()).code).toBe(
+				workspaceErrors.LOGO_FILE_NOT_FOUND.code,
+			);
+			expect(update).not.toHaveBeenCalled();
+			expect(deleteFile).not.toHaveBeenCalled();
 		});
 	});
 
@@ -1000,6 +1255,235 @@ describe("Workspace HTTP Routes - Unit Tests", () => {
 				workspaceMemberErrors.NOT_A_MEMBER.statusCode,
 			);
 			expect(mockDeps.memberRepository.remove).not.toHaveBeenCalled();
+		});
+	});
+
+	// =========================================================================
+	// 9. GET /v1/workspaces/:workspaceId/settings
+	// =========================================================================
+	describe("GET /v1/workspaces/:workspaceId/settings", () => {
+		const validWorkspaceId = "01H8X5Y9Z0123456789ABCDEF2";
+
+		const reconstituteWorkspace = () =>
+			Workspace.reconstitute({
+				id: validWorkspaceId,
+				name: "Taller Central",
+				createdAt: new Date("2024-01-01T00:00:00.000Z"),
+				updatedAt: new Date("2024-01-02T00:00:00.000Z"),
+				orderCount: 3,
+				prefix: "ABCD",
+				ownerId: mockUserId,
+				workspaceCompany: {
+					name: "Taller Central SA",
+					phone: "5512345678",
+					email: "contacto@taller.mx",
+					address: "Calle 123",
+					logoKey: "logos/taller.png",
+				},
+			});
+
+		test("should return 403 when the user lacks the required roles", async () => {
+			mockDeps.workspaceAuthorization.excecute = mock(() =>
+				Promise.resolve(
+					Result.failure<WorkspaceMember>(
+						workspaceMemberErrors.INSUFFICIENT_PERMISSIONS,
+					),
+				),
+			);
+
+			const app = createTestApp();
+			const response = await app.handle(
+				new Request(
+					`http://localhost/v1/workspaces/${validWorkspaceId}/settings`,
+					{ method: "GET" },
+				),
+			);
+
+			expect(mockDeps.workspaceAuthorization.excecute).toHaveBeenCalledWith({
+				workspaceId: validWorkspaceId,
+				userId: mockUserId,
+				requiredRoles: [WORKSPACE_ROLES.OWNER, WORKSPACE_ROLES.ADMIN],
+			});
+			expect(response.status).toBe(403);
+		});
+
+		test("should return 422 when the workspace id is invalid", async () => {
+			const app = createTestApp();
+			const response = await app.handle(
+				new Request("http://localhost/v1/workspaces/invalid-id/settings", {
+					method: "GET",
+				}),
+			);
+
+			expect(response.status).toBe(422);
+		});
+
+		test("should return WORKSPACE_NOT_FOUND when the workspace does not exist", async () => {
+			mockDeps.workspaceRepository = {
+				getById: mock(() => Promise.resolve(null)),
+			} as any;
+
+			const app = createTestApp();
+			const response = await app.handle(
+				new Request(
+					`http://localhost/v1/workspaces/${validWorkspaceId}/settings`,
+					{ method: "GET" },
+				),
+			);
+
+			expect(response.status).toBe(
+				workspaceErrors.WORKSPACE_NOT_FOUND.statusCode,
+			);
+			expect((await response.json()).code).toBe(
+				workspaceErrors.WORKSPACE_NOT_FOUND.code,
+			);
+		});
+
+		test("should return 200 with the workspace settings when authorized", async () => {
+			const workspace = reconstituteWorkspace();
+			mockDeps.workspaceRepository = {
+				getById: mock(() => Promise.resolve(workspace)),
+			} as any;
+			mockDeps.publicAssetStorage = {
+				getPublicUrl: mock((key: string) => `https://cdn.test/${key}`),
+			} as any;
+
+			const app = createTestApp();
+			const response = await app.handle(
+				new Request(
+					`http://localhost/v1/workspaces/${validWorkspaceId}/settings`,
+					{ method: "GET" },
+				),
+			);
+
+			expect(response.status).toBe(200);
+			expect(await response.json()).toEqual({
+				id: validWorkspaceId,
+				name: "Taller Central",
+				logoUrl: "https://cdn.test/logos/taller.png",
+				company: {
+					name: "Taller Central SA",
+					phone: "5512345678",
+					email: "contacto@taller.mx",
+					address: "Calle 123",
+				},
+			});
+		});
+	});
+
+	// =========================================================================
+	// 10. PATCH /v1/workspaces/:workspaceId
+	// =========================================================================
+	describe("PATCH /v1/workspaces/:workspaceId", () => {
+		const validWorkspaceId = "01H8X5Y9Z0123456789ABCDEF2";
+		const validPayload = {
+			workspaceName: "Taller Actualizado",
+			companyDetails: {
+				name: "Taller Actualizado SA",
+				phone: "5512345678",
+				email: "nuevo@taller.mx",
+				address: "Nueva Dirección 456",
+			},
+		};
+
+		const buildRequest = (payload: unknown = validPayload) =>
+			new Request(`http://localhost/v1/workspaces/${validWorkspaceId}`, {
+				method: "PATCH",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(payload),
+			});
+
+		const reconstituteWorkspace = () =>
+			Workspace.reconstitute({
+				id: validWorkspaceId,
+				name: "Taller Central",
+				createdAt: new Date("2024-01-01T00:00:00.000Z"),
+				updatedAt: new Date("2024-01-02T00:00:00.000Z"),
+				orderCount: 0,
+				prefix: "ABCD",
+				ownerId: mockUserId,
+				workspaceCompany: {
+					name: "Taller Central SA",
+					phone: "5512345678",
+					email: "contacto@taller.mx",
+					address: "Calle 123",
+					logoKey: "logos/taller.png",
+				},
+			});
+
+		test("should return 403 when the user lacks the required roles", async () => {
+			mockDeps.workspaceAuthorization.excecute = mock(() =>
+				Promise.resolve(
+					Result.failure<WorkspaceMember>(
+						workspaceMemberErrors.INSUFFICIENT_PERMISSIONS,
+					),
+				),
+			);
+
+			const app = createTestApp();
+			const response = await app.handle(buildRequest());
+
+			expect(mockDeps.workspaceAuthorization.excecute).toHaveBeenCalledWith({
+				workspaceId: validWorkspaceId,
+				userId: mockUserId,
+				requiredRoles: [WORKSPACE_ROLES.OWNER, WORKSPACE_ROLES.ADMIN],
+			});
+			expect(response.status).toBe(403);
+		});
+
+		test("should return 422 when the body is invalid", async () => {
+			const app = createTestApp();
+			const response = await app.handle(
+				buildRequest({
+					workspaceName: "",
+					companyDetails: {
+						name: "",
+						phone: "123",
+						email: "correo-invalido",
+						address: "",
+					},
+				}),
+			);
+
+			expect(response.status).toBe(422);
+		});
+
+		test("should return WORKSPACE_NOT_FOUND when the workspace does not exist", async () => {
+			mockDeps.workspaceRepository = {
+				getById: mock(() => Promise.resolve(null)),
+				update: mock(() => Promise.resolve()),
+			} as any;
+
+			const app = createTestApp();
+			const response = await app.handle(buildRequest());
+
+			expect(response.status).toBe(
+				workspaceErrors.WORKSPACE_NOT_FOUND.statusCode,
+			);
+			expect((await response.json()).code).toBe(
+				workspaceErrors.WORKSPACE_NOT_FOUND.code,
+			);
+			expect(mockDeps.workspaceRepository.update).not.toHaveBeenCalled();
+		});
+
+		test("should update the workspace and return 200 when authorized", async () => {
+			const workspace = reconstituteWorkspace();
+			const update = mock(() => Promise.resolve());
+			mockDeps.workspaceRepository = {
+				getById: mock(() => Promise.resolve(workspace)),
+				update,
+			} as any;
+
+			const app = createTestApp();
+			const response = await app.handle(buildRequest());
+
+			expect(response.status).toBe(200);
+			expect(update).toHaveBeenCalledTimes(1);
+			expect(workspace.name).toBe("Taller Actualizado");
+			expect(workspace.company.name).toBe("Taller Actualizado SA");
+			expect(workspace.company.email).toBe("nuevo@taller.mx");
+			expect(workspace.company.address).toBe("Nueva Dirección 456");
+			expect(workspace.company.logoKey).toBe("logos/taller.png");
 		});
 	});
 });

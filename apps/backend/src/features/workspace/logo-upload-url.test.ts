@@ -140,6 +140,29 @@ describe("Workspace-LogoUploadUrl Integration Tests", () => {
 		});
 	});
 
+	test("Should return LOGO_ALREADY_EXISTS when the workspace already has a registered logo", async () => {
+		await runTestInTransaction(async (tx) => {
+			const userId = await seedUser(tx);
+			const workspaceId = await seedWorkspace(tx, {
+				companyLogoKey: "workspaces/legacy/logo-old.png",
+			});
+			await addMember(tx, { userId, workspaceId });
+
+			const result = await LogoUploadUrlHandler(
+				{
+					workspaceId,
+					mimeType: "image/jpeg",
+					fileExtension: "jpg",
+				},
+				publicAssetStorage,
+				workspaceDrizzleRepository(tx),
+			);
+
+			expect(result.isFailure).toBeTrue();
+			expect(result.error.code).toBe(workspaceErrors.LOGO_ALREADY_EXISTS.code);
+		});
+	});
+
 	test("Should generate different storage keys for different workspaces", async () => {
 		await runTestInTransaction(async (tx) => {
 			const userId = await seedUser(tx);

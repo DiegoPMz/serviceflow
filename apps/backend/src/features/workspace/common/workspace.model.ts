@@ -14,17 +14,20 @@ export interface CreateWorkspaceData {
 export const PREFIX_REGEX: RegExp = /^[A-Z]{4}$/;
 export const EMAIL_REGEX: RegExp = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+export interface UpdateWorkspaceDetailsData {
+	name: string;
+	companyDetails: {
+		name: string;
+		phone: string;
+		email: string;
+		address: string;
+	};
+}
+
 export class Workspace {
-	updateLogoKey(key: string): Result<Updated> {
-		this.company.logoKey = key;
-		this.updatedAt = new Date();
-
-		return Updated.toResult();
-	}
-
 	private constructor(
 		public readonly id: string,
-		public readonly name: string,
+		public name: string,
 		public readonly createdAt: Date,
 		public updatedAt: Date,
 
@@ -33,7 +36,7 @@ export class Workspace {
 
 		public readonly ownerId: string,
 
-		public readonly company: WorkspaceCompany,
+		public company: WorkspaceCompany,
 	) {}
 
 	get orderCount(): number {
@@ -106,6 +109,54 @@ export class Workspace {
 		}
 		return result;
 	}
+
+	setInitialLogoKey(key: string): Result<Updated> {
+		if (this.company.logoKey !== null) {
+			return Result.failure(workspaceErrors.LOGO_ALREADY_EXISTS);
+		}
+
+		return this.applyLogoKey(key);
+	}
+
+	updateLogoKey(key: string): Result<Updated> {
+		if (this.company.logoKey === null) {
+			return Result.failure(workspaceErrors.LOGO_NOT_REGISTERED);
+		}
+
+		return this.applyLogoKey(key);
+	}
+
+	private applyLogoKey(key: string): Result<Updated> {
+		this.company.logoKey = key;
+		this.updatedAt = new Date();
+
+		return Updated.toResult();
+	}
+
+	updateDetails(data: UpdateWorkspaceDetailsData): Result<Updated> {
+		if (!data.name || data.name.trim().length < 1) {
+			return Result.failure(workspaceErrors.WORKSPACE_NAME_REQUIRED);
+		}
+
+		if (data.name.trim().length > 250) {
+			return Result.failure(workspaceErrors.WORKSPACE_NAME_TOO_LONG);
+		}
+
+		const companyResult = WorkspaceCompany.create(
+			data.companyDetails,
+			this.company.logoKey,
+		);
+
+		if (companyResult.isFailure) {
+			return Result.failure(companyResult.error);
+		}
+
+		this.name = data.name.trim();
+		this.company = companyResult.value;
+		this.updatedAt = new Date();
+
+		return Updated.toResult();
+	}
 }
 
 export class WorkspaceCompany {
@@ -117,12 +168,15 @@ export class WorkspaceCompany {
 		public logoKey: string | null,
 	) {}
 
-	static create(data: {
-		name: string;
-		phone: string;
-		email: string;
-		address: string;
-	}): Result<WorkspaceCompany> {
+	static create(
+		data: {
+			name: string;
+			phone: string;
+			email: string;
+			address: string;
+		},
+		logoKey: string | null = null,
+	): Result<WorkspaceCompany> {
 		if (!data.name || data.name.trim().length === 0) {
 			return Result.failure(workspaceErrors.WORKSPACE_COMPANY_NAME_REQUIRED);
 		}
@@ -161,7 +215,7 @@ export class WorkspaceCompany {
 				data.phone.trim(),
 				data.email.toLowerCase().trim(),
 				data.address.trim(),
-				null,
+				logoKey,
 			),
 		);
 	}

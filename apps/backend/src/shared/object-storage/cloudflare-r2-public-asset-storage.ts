@@ -1,4 +1,5 @@
 import {
+	DeleteObjectCommand,
 	GetObjectCommand,
 	HeadObjectCommand,
 	NotFound,
@@ -58,6 +59,15 @@ export const createR2PublicAssetStorage = (
 
 				throw err;
 			});
+	},
+
+	deleteFile: async (key: string): Promise<void> => {
+		await s3.send(
+			new DeleteObjectCommand({
+				Bucket: config.bucketName,
+				Key: key,
+			}),
+		);
 	},
 
 	createUploadPresignedUrl: async (values: {

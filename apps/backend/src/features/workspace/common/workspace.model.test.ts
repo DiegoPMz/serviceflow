@@ -249,7 +249,9 @@ describe("WorkspaceCompany.create", () => {
 			});
 
 			expect(result.isFailure).toBe(true);
-			expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.COMPANY_NAME_REQUIRED);
+			expect(result.error.code).toBe(
+				WORKSPACE_ERROR_CODES.COMPANY_NAME_REQUIRED,
+			);
 		});
 
 		test("Should return WORKSPACE_COMPANY_NAME_REQUIRED when name is whitespace only", () => {
@@ -259,7 +261,9 @@ describe("WorkspaceCompany.create", () => {
 			});
 
 			expect(result.isFailure).toBe(true);
-			expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.COMPANY_NAME_REQUIRED);
+			expect(result.error.code).toBe(
+				WORKSPACE_ERROR_CODES.COMPANY_NAME_REQUIRED,
+			);
 		});
 
 		test("Should return WORKSPACE_COMPANY_NAME_TOO_LONG when name exceeds 250 chars", () => {
@@ -269,7 +273,9 @@ describe("WorkspaceCompany.create", () => {
 			});
 
 			expect(result.isFailure).toBe(true);
-			expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.COMPANY_NAME_TOO_LONG);
+			expect(result.error.code).toBe(
+				WORKSPACE_ERROR_CODES.COMPANY_NAME_TOO_LONG,
+			);
 		});
 
 		test("Should succeed when name is exactly 250 chars", () => {
@@ -291,7 +297,9 @@ describe("WorkspaceCompany.create", () => {
 			});
 
 			expect(result.isFailure).toBe(true);
-			expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.COMPANY_PHONE_REQUIRED);
+			expect(result.error.code).toBe(
+				WORKSPACE_ERROR_CODES.COMPANY_PHONE_REQUIRED,
+			);
 		});
 
 		test("Should return WORKSPACE_COMPANY_PHONE_REQUIRED when phone is whitespace only", () => {
@@ -301,7 +309,9 @@ describe("WorkspaceCompany.create", () => {
 			});
 
 			expect(result.isFailure).toBe(true);
-			expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.COMPANY_PHONE_REQUIRED);
+			expect(result.error.code).toBe(
+				WORKSPACE_ERROR_CODES.COMPANY_PHONE_REQUIRED,
+			);
 		});
 
 		test("Should return WORKSPACE_COMPANY_PHONE_INVALID when phone has fewer than 10 digits", () => {
@@ -311,7 +321,9 @@ describe("WorkspaceCompany.create", () => {
 			});
 
 			expect(result.isFailure).toBe(true);
-			expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.COMPANY_PHONE_INVALID);
+			expect(result.error.code).toBe(
+				WORKSPACE_ERROR_CODES.COMPANY_PHONE_INVALID,
+			);
 		});
 
 		test("Should return WORKSPACE_COMPANY_PHONE_INVALID when phone has more than 10 digits", () => {
@@ -321,7 +333,9 @@ describe("WorkspaceCompany.create", () => {
 			});
 
 			expect(result.isFailure).toBe(true);
-			expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.COMPANY_PHONE_INVALID);
+			expect(result.error.code).toBe(
+				WORKSPACE_ERROR_CODES.COMPANY_PHONE_INVALID,
+			);
 		});
 
 		test("Should return WORKSPACE_COMPANY_PHONE_INVALID when phone starts with 0", () => {
@@ -331,7 +345,9 @@ describe("WorkspaceCompany.create", () => {
 			});
 
 			expect(result.isFailure).toBe(true);
-			expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.COMPANY_PHONE_INVALID);
+			expect(result.error.code).toBe(
+				WORKSPACE_ERROR_CODES.COMPANY_PHONE_INVALID,
+			);
 		});
 
 		test("Should return WORKSPACE_COMPANY_PHONE_INVALID when phone contains non-numeric characters", () => {
@@ -341,7 +357,9 @@ describe("WorkspaceCompany.create", () => {
 			});
 
 			expect(result.isFailure).toBe(true);
-			expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.COMPANY_PHONE_INVALID);
+			expect(result.error.code).toBe(
+				WORKSPACE_ERROR_CODES.COMPANY_PHONE_INVALID,
+			);
 		});
 
 		test("Should succeed with valid 10-digit phone numbers", () => {
@@ -367,7 +385,9 @@ describe("WorkspaceCompany.create", () => {
 			});
 
 			expect(result.isFailure).toBe(true);
-			expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.COMPANY_EMAIL_REQUIRED);
+			expect(result.error.code).toBe(
+				WORKSPACE_ERROR_CODES.COMPANY_EMAIL_REQUIRED,
+			);
 		});
 
 		test("Should return WORKSPACE_COMPANY_EMAIL_REQUIRED when email is whitespace only", () => {
@@ -377,7 +397,9 @@ describe("WorkspaceCompany.create", () => {
 			});
 
 			expect(result.isFailure).toBe(true);
-			expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.COMPANY_EMAIL_REQUIRED);
+			expect(result.error.code).toBe(
+				WORKSPACE_ERROR_CODES.COMPANY_EMAIL_REQUIRED,
+			);
 		});
 
 		test("Should return WORKSPACE_COMPANY_EMAIL_INVALID when email has no @", () => {
@@ -387,7 +409,9 @@ describe("WorkspaceCompany.create", () => {
 			});
 
 			expect(result.isFailure).toBe(true);
-			expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.COMPANY_EMAIL_INVALID);
+			expect(result.error.code).toBe(
+				WORKSPACE_ERROR_CODES.COMPANY_EMAIL_INVALID,
+			);
 		});
 
 		test("Should return WORKSPACE_COMPANY_EMAIL_INVALID when email has no domain", () => {
@@ -397,7 +421,9 @@ describe("WorkspaceCompany.create", () => {
 			});
 
 			expect(result.isFailure).toBe(true);
-			expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.COMPANY_EMAIL_INVALID);
+			expect(result.error.code).toBe(
+				WORKSPACE_ERROR_CODES.COMPANY_EMAIL_INVALID,
+			);
 		});
 
 		test("Should return WORKSPACE_COMPANY_EMAIL_INVALID when email has spaces", () => {
@@ -407,7 +433,9 @@ describe("WorkspaceCompany.create", () => {
 			});
 
 			expect(result.isFailure).toBe(true);
-			expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.COMPANY_EMAIL_INVALID);
+			expect(result.error.code).toBe(
+				WORKSPACE_ERROR_CODES.COMPANY_EMAIL_INVALID,
+			);
 		});
 
 		test("Should succeed with valid email formats", () => {
@@ -438,7 +466,9 @@ describe("WorkspaceCompany.create", () => {
 			});
 
 			expect(result.isFailure).toBe(true);
-			expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.COMPANY_ADDRESS_REQUIRED);
+			expect(result.error.code).toBe(
+				WORKSPACE_ERROR_CODES.COMPANY_ADDRESS_REQUIRED,
+			);
 		});
 
 		test("Should return WORKSPACE_COMPANY_ADDRESS_REQUIRED when address is whitespace only", () => {
@@ -448,7 +478,9 @@ describe("WorkspaceCompany.create", () => {
 			});
 
 			expect(result.isFailure).toBe(true);
-			expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.COMPANY_ADDRESS_REQUIRED);
+			expect(result.error.code).toBe(
+				WORKSPACE_ERROR_CODES.COMPANY_ADDRESS_REQUIRED,
+			);
 		});
 
 		test("Should return WORKSPACE_COMPANY_ADDRESS_TOO_LONG when address exceeds 255 chars", () => {
@@ -458,7 +490,9 @@ describe("WorkspaceCompany.create", () => {
 			});
 
 			expect(result.isFailure).toBe(true);
-			expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.COMPANY_ADDRESS_TOO_LONG);
+			expect(result.error.code).toBe(
+				WORKSPACE_ERROR_CODES.COMPANY_ADDRESS_TOO_LONG,
+			);
 		});
 
 		test("Should succeed when address is exactly 255 chars", () => {
@@ -470,5 +504,157 @@ describe("WorkspaceCompany.create", () => {
 			expect(result.isSuccess).toBe(true);
 			expect(result.value.address.length).toBe(255);
 		});
+	});
+});
+
+describe("Workspace.updateDetails", () => {
+	const validCompanyData = {
+		name: "Mi Empresa",
+		phone: "5512345678",
+		email: "contacto@empresa.com",
+		address: "Calle Principal 123",
+	};
+
+	const createWorkspace = (logoKey: string | null = "logos/existing.png") => {
+		const company = WorkspaceCompany.create(validCompanyData, logoKey);
+		const workspace = Workspace.create({
+			name: "Espacio original",
+			ownerId: "owner-id",
+			workspaceCompany: company.value,
+		});
+
+		return workspace.value;
+	};
+
+	test("Should normalize workspace and company data while preserving the logo key", () => {
+		const workspace = createWorkspace();
+
+		const result = workspace.updateDetails({
+			name: "  Espacio actualizado  ",
+			companyDetails: {
+				name: "  Nueva Empresa  ",
+				phone: "  5512345678  ",
+				email: "  NUEVO@EMPRESA.COM  ",
+				address: "  Nueva Dirección 456  ",
+			},
+		});
+
+		expect(result.isSuccess).toBe(true);
+		expect(workspace.name).toBe("Espacio actualizado");
+		expect(workspace.company.name).toBe("Nueva Empresa");
+		expect(workspace.company.phone).toBe("5512345678");
+		expect(workspace.company.email).toBe("nuevo@empresa.com");
+		expect(workspace.company.address).toBe("Nueva Dirección 456");
+		expect(workspace.company.logoKey).toBe("logos/existing.png");
+	});
+
+	test("Should return WORKSPACE_NAME_REQUIRED when name is empty and keep data unchanged", () => {
+		const workspace = createWorkspace();
+
+		const result = workspace.updateDetails({
+			name: "   ",
+			companyDetails: validCompanyData,
+		});
+
+		expect(result.isFailure).toBe(true);
+		expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.NAME_REQUIRED);
+		expect(workspace.name).toBe("Espacio original");
+		expect(workspace.company.name).toBe("Mi Empresa");
+	});
+
+	test("Should return WORKSPACE_NAME_TOO_LONG when name exceeds 250 chars", () => {
+		const workspace = createWorkspace();
+
+		const result = workspace.updateDetails({
+			name: "a".repeat(251),
+			companyDetails: validCompanyData,
+		});
+
+		expect(result.isFailure).toBe(true);
+		expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.NAME_TOO_LONG);
+		expect(workspace.name).toBe("Espacio original");
+	});
+
+	test("Should return company validation errors without mutating the workspace", () => {
+		const workspace = createWorkspace();
+
+		const result = workspace.updateDetails({
+			name: "Nombre nuevo",
+			companyDetails: {
+				...validCompanyData,
+				email: "correo-invalido",
+			},
+		});
+
+		expect(result.isFailure).toBe(true);
+		expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.COMPANY_EMAIL_INVALID);
+		expect(workspace.name).toBe("Espacio original");
+		expect(workspace.company.email).toBe("contacto@empresa.com");
+	});
+});
+
+describe("Workspace logo key lifecycle", () => {
+	const validCompanyData = {
+		name: "Mi Empresa",
+		phone: "5512345678",
+		email: "contacto@empresa.com",
+		address: "Calle Principal 123",
+	};
+
+	const createWorkspace = (logoKey: string | null) => {
+		const company = WorkspaceCompany.create(validCompanyData, logoKey);
+		const workspace = Workspace.create({
+			name: "Espacio original",
+			ownerId: "owner-id",
+			workspaceCompany: company.value,
+		});
+
+		return workspace.value;
+	};
+
+	test("Should set the initial logo key and update updatedAt when no logo exists", () => {
+		const workspace = createWorkspace(null);
+		workspace.updatedAt = new Date(0);
+
+		const result = workspace.setInitialLogoKey("workspaces/ws/logo-1.jpg");
+
+		expect(result.isSuccess).toBe(true);
+		expect(workspace.company.logoKey).toBe("workspaces/ws/logo-1.jpg");
+		expect(workspace.updatedAt.getTime()).toBeGreaterThan(0);
+	});
+
+	test("Should return LOGO_ALREADY_EXISTS when setting an initial logo on a workspace that already has one", () => {
+		const workspace = createWorkspace("workspaces/ws/logo-old.jpg");
+		workspace.updatedAt = new Date(0);
+
+		const result = workspace.setInitialLogoKey("workspaces/ws/logo-new.jpg");
+
+		expect(result.isFailure).toBe(true);
+		expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.LOGO_ALREADY_EXISTS);
+		expect(workspace.company.logoKey).toBe("workspaces/ws/logo-old.jpg");
+		expect(workspace.updatedAt.getTime()).toBe(0);
+	});
+
+	test("Should replace the logo key and update updatedAt when a logo already exists", () => {
+		const workspace = createWorkspace("workspaces/ws/logo-old.jpg");
+		workspace.updatedAt = new Date(0);
+
+		const result = workspace.updateLogoKey("workspaces/ws/logo-new.jpg");
+
+		expect(result.isSuccess).toBe(true);
+		expect(workspace.company.logoKey).toBe("workspaces/ws/logo-new.jpg");
+		expect(workspace.updatedAt.getTime()).toBeGreaterThan(0);
+	});
+
+	test("Should return LOGO_NOT_REGISTERED when updating a logo on a workspace without one", () => {
+		const workspace = createWorkspace(null);
+		workspace.updatedAt = new Date(0);
+
+		const result = workspace.updateLogoKey("workspaces/ws/logo-new.jpg");
+
+		expect(result.isFailure).toBe(true);
+		expect(result.error.code).toBe(WORKSPACE_ERROR_CODES.LOGO_NOT_REGISTERED);
+		expect(workspace.company.logoKey).toBeNull();
+		expect(workspace.updatedAt.getTime()).toBe(0);
 	});
 });

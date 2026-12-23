@@ -65,6 +65,10 @@ export const workspaceDrizzleRepository = (
 			.set({
 				orderCount: model.orderCount,
 				name: model.name,
+				companyName: model.company.name,
+				companyEmail: model.company.email,
+				companyPhone: model.company.phone,
+				companyAddress: model.company.address,
 				companyLogoKey: model.company.logoKey,
 				updatedAt: model.updatedAt,
 			})

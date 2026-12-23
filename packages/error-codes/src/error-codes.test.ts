@@ -26,6 +26,12 @@ describe("WORKSPACE_ERROR_CODES", () => {
 		expect(WORKSPACE_ERROR_CODES.LOGO_FILE_NOT_FOUND).toBe(
 			"LOGO_FILE_NOT_FOUND",
 		);
+		expect(WORKSPACE_ERROR_CODES.LOGO_ALREADY_EXISTS).toBe(
+			"LOGO_ALREADY_EXISTS",
+		);
+		expect(WORKSPACE_ERROR_CODES.LOGO_NOT_REGISTERED).toBe(
+			"LOGO_NOT_REGISTERED",
+		);
 	});
 
 	test("preserves existing workspace member and invitation codes", () => {

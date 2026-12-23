@@ -26,6 +26,10 @@ export const LogoUploadUrlHandler = async (
 		return Result.failure(workspaceErrors.WORKSPACE_NOT_FOUND);
 	}
 
+	if (workspace.company.logoKey !== null) {
+		return Result.failure(workspaceErrors.LOGO_ALREADY_EXISTS);
+	}
+
 	const workspaceLogoKey = storageKeys.workspaceLogo(
 		workspaceId,
 		fileExtension,

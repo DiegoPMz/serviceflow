@@ -17,6 +17,7 @@ import {
 	listWorkspaceMembersQuerySchema,
 	listWorkspacesQuerySchema,
 	logoUploadUrlBodySchema,
+	updateWorkspaceBodySchema,
 	updateWorkspaceMemberRoleBodySchema,
 	workspaceIdSchema,
 } from "@serviceflow/schemas";
@@ -41,8 +42,10 @@ import type { WorkspacesUnitOfWork } from "./common/workspaces.unit-of-work";
 import { confirmLogoUploadHandler } from "./confirm-logo-upload";
 import { createWorkspace } from "./create-workspace";
 import { getWorkspaceInvitationHandler } from "./get-workspace-invitation";
+import { getWorkspaceSettingsHandler } from "./get-workspace-settings";
 import { getWorkspaceSummaryHandler } from "./get-workspace-summary";
 import { inviteUserToWorkspaceHandler } from "./invite-user-to-workspace";
+import { LogoUpdateUrlHandler } from "./logo-update-url";
 import { LogoUploadUrlHandler } from "./logo-upload-url";
 import {
 	getPaginatedWorkspaceInvitations,
@@ -55,6 +58,8 @@ import {
 import { getPaginatedWorkspaces } from "./paginated-workspaces";
 import { rejectWorkspaceInvitationHandler } from "./reject-workspace-invitation";
 import { removeWorkspaceMemberHandler } from "./remove-workspace-member";
+import { updateWorkspaceHandler } from "./update-workspace";
+import { updateWorkspaceLogoHandler } from "./update-workspace-logo";
 import { updateWorkspaceMemberRoleHandler } from "./update-workspace-member-role";
 
 export interface WorkspaceDependencies {
@@ -276,6 +281,68 @@ export const workspaceRoutes = (
 		)
 
 		// ---------------------------------------------------------------------
+		// 5b. GET /v1/workspaces/:workspaceId/settings - Configuración del workspace
+		// ---------------------------------------------------------------------
+		.get(
+			"/:workspaceId/settings",
+			async ({ params, status }) => {
+				const result = await getWorkspaceSettingsHandler({
+					query: {
+						workspaceId: params.workspaceId,
+					},
+					workspaceRepository: deps.workspaceRepository,
+					publicAssetStorage: deps.publicAssetStorage,
+				});
+
+				if (result.isFailure) {
+					return status(result.error.statusCode, { ...result.error });
+				}
+
+				return status("OK", result.value);
+			},
+			{
+				params: t.Object({
+					workspaceId: workspaceIdSchema,
+				}),
+				workspaceAuth: {
+					requiredRoles: [...OWNER_ADMIN_ROLES],
+				},
+			},
+		)
+
+		// ---------------------------------------------------------------------
+		// 5c. PATCH /v1/workspaces/:workspaceId - Actualizar datos del workspace
+		// ---------------------------------------------------------------------
+		.patch(
+			"/:workspaceId",
+			async ({ params, body, status }) => {
+				const result = await updateWorkspaceHandler({
+					command: {
+						workspaceId: params.workspaceId,
+						workspaceName: body.workspaceName,
+						companyDetails: body.companyDetails,
+					},
+					workspaceRepository: deps.workspaceRepository,
+				});
+
+				if (result.isFailure) {
+					return status(result.error.statusCode, { ...result.error });
+				}
+
+				return status("OK");
+			},
+			{
+				params: t.Object({
+					workspaceId: workspaceIdSchema,
+				}),
+				body: updateWorkspaceBodySchema,
+				workspaceAuth: {
+					requiredRoles: [...OWNER_ADMIN_ROLES],
+				},
+			},
+		)
+
+		// ---------------------------------------------------------------------
 		// 6. POST /v1/workspaces/:workspaceId/logo/upload-url - Pedir URL de subida
 		// ---------------------------------------------------------------------
 		.post(
@@ -315,6 +382,71 @@ export const workspaceRoutes = (
 			"/:workspaceId/logo/confirm",
 			async ({ params, body, status }) => {
 				const result = await confirmLogoUploadHandler({
+					command: {
+						workspaceId: params.workspaceId,
+						fileKey: body.fileKey,
+					},
+					workspaceRepository: deps.workspaceRepository,
+					publicAssetStorage: deps.publicAssetStorage,
+				});
+
+				if (result.isFailure) {
+					return status(result.error.statusCode, { ...result.error });
+				}
+
+				return status("OK");
+			},
+			{
+				params: t.Object({
+					workspaceId: workspaceIdSchema,
+				}),
+				body: confirmLogoUploadBodySchema,
+				workspaceAuth: {
+					requiredRoles: [...OWNER_ADMIN_ROLES],
+				},
+			},
+		)
+
+		// ---------------------------------------------------------------------
+		// 7b. POST /v1/workspaces/:workspaceId/logo/update-url - Pedir URL de actualización
+		// ---------------------------------------------------------------------
+		.post(
+			"/:workspaceId/logo/update-url",
+			async ({ params, body, status }) => {
+				const result = await LogoUpdateUrlHandler(
+					{
+						workspaceId: params.workspaceId,
+						mimeType: body.mimeType,
+						fileExtension: body.fileExtension,
+					},
+					deps.publicAssetStorage,
+					deps.workspaceRepository,
+				);
+
+				if (result.isFailure) {
+					return status(result.error.statusCode, { ...result.error });
+				}
+
+				return status("OK", result.value);
+			},
+			{
+				params: t.Object({
+					workspaceId: workspaceIdSchema,
+				}),
+				body: logoUploadUrlBodySchema,
+				workspaceAuth: {
+					requiredRoles: [...OWNER_ADMIN_ROLES],
+				},
+			},
+		)
+
+		// ---------------------------------------------------------------------
+		// 7c. PATCH /v1/workspaces/:workspaceId/logo - Actualizar logo
+		// ---------------------------------------------------------------------
+		.patch(
+			"/:workspaceId/logo",
+			async ({ params, body, status }) => {
+				const result = await updateWorkspaceLogoHandler({
 					command: {
 						workspaceId: params.workspaceId,
 						fileKey: body.fileKey,

@@ -5,5 +5,6 @@ export * from "./list-workspace-invitations.schema";
 export * from "./list-workspace-members.schema";
 export * from "./list-workspaces.schema";
 export * from "./logo-upload-url.schema";
+export * from "./update-workspace.schema";
 export * from "./update-workspace-member-role.schema";
 export * from "./workspace.primitives";

@@ -78,4 +78,12 @@ export const workspaceErrors = {
 		WORKSPACE_ERROR_CODES.LOGO_FILE_NOT_FOUND,
 		"El archivo del logo no se ha subido correctamente o no existe en el almacenamiento.",
 	),
+	LOGO_ALREADY_EXISTS: new ErrorDetails(
+		WORKSPACE_ERROR_CODES.LOGO_ALREADY_EXISTS,
+		"El workspace ya tiene un logotipo registrado. Utiliza el flujo de actualización.",
+	),
+	LOGO_NOT_REGISTERED: new ErrorDetails(
+		WORKSPACE_ERROR_CODES.LOGO_NOT_REGISTERED,
+		"El workspace no tiene un logotipo registrado. Utiliza el flujo de carga inicial.",
+	),
 } as const;

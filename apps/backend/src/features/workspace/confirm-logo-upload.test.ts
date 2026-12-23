@@ -199,6 +199,67 @@ describe("Workspace-ConfirmLogoUpload Integration Tests", () => {
 		});
 	});
 
+	test("Should return LOGO_ALREADY_EXISTS when the workspace already has a registered logo", async () => {
+		await runTestInTransaction(async (tx) => {
+			const existingLogoKey = "workspaces/legacy/logo-old.png";
+			const userId = await seedUser(tx);
+			const workspaceId = await seedWorkspace(tx, {
+				companyLogoKey: existingLogoKey,
+			});
+			await addMember(tx, { userId, workspaceId });
+
+			const fileKey = storageKeys.workspaceLogo(workspaceId, "jpg");
+			await uploadTestFile(s3ClientTest, fileKey);
+
+			const result = await confirmLogoUploadHandler({
+				command: { workspaceId, fileKey },
+				workspaceRepository: workspaceDrizzleRepository(tx),
+				publicAssetStorage,
+			});
+
+			expect(result.isFailure).toBeTrue();
+			expect(result.error.code).toBe(workspaceErrors.LOGO_ALREADY_EXISTS.code);
+
+			const [workspace] = await tx
+				.select({ companyLogoKey: workspaces.companyLogoKey })
+				.from(workspaces)
+				.where(eq(workspaces.id, workspaceId));
+
+			expect(workspace?.companyLogoKey).toBe(existingLogoKey);
+		});
+	});
+
+	test("Should return LOGO_FILE_NOT_FOUND when the fileKey belongs to another workspace", async () => {
+		await runTestInTransaction(async (tx) => {
+			const userId = await seedUser(tx);
+			const workspaceId = await seedWorkspace(tx);
+			const otherWorkspaceId = await seedWorkspace(tx, { name: "Other" });
+			await addMember(tx, { userId, workspaceId });
+
+			const otherWorkspaceFileKey = storageKeys.workspaceLogo(
+				otherWorkspaceId,
+				"jpg",
+			);
+			await uploadTestFile(s3ClientTest, otherWorkspaceFileKey);
+
+			const result = await confirmLogoUploadHandler({
+				command: { workspaceId, fileKey: otherWorkspaceFileKey },
+				workspaceRepository: workspaceDrizzleRepository(tx),
+				publicAssetStorage,
+			});
+
+			expect(result.isFailure).toBeTrue();
+			expect(result.error.code).toBe(workspaceErrors.LOGO_FILE_NOT_FOUND.code);
+
+			const [workspace] = await tx
+				.select({ companyLogoKey: workspaces.companyLogoKey })
+				.from(workspaces)
+				.where(eq(workspaces.id, workspaceId));
+
+			expect(workspace?.companyLogoKey).toBeNull();
+		});
+	});
+
 	test("Should complete the full end-to-end flow: generate URL, upload, confirm, and persist", async () => {
 		await runTestInTransaction(async (tx) => {
 			const userId = await seedUser(tx);

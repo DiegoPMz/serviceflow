@@ -1,3 +1,4 @@
+import { storageKeys } from "@serviceflow/backend/shared/object-storage/storage-keys";
 import type { PublicAssetStorage } from "@serviceflow/backend/shared/object-storage/storage-service";
 import { Result, Updated } from "@serviceflow/backend/shared/result";
 import { workspaceErrors } from "./common/workspace.errors";
@@ -19,19 +20,27 @@ export const confirmLogoUploadHandler = async ({
 	workspaceRepository,
 	publicAssetStorage,
 }: ConfirmLogoUploadHandlerProps): Promise<Result<Updated>> => {
-	const logoExists = await publicAssetStorage.fileExists(command.fileKey);
-
-	if (!logoExists) {
-		return Result.failure(workspaceErrors.LOGO_FILE_NOT_FOUND);
-	}
-
 	const workspace = await workspaceRepository.getById(command.workspaceId);
 
 	if (!workspace) {
 		return Result.failure(workspaceErrors.WORKSPACE_NOT_FOUND);
 	}
 
-	const updateResult = workspace.updateLogoKey(command.fileKey);
+	if (workspace.company.logoKey !== null) {
+		return Result.failure(workspaceErrors.LOGO_ALREADY_EXISTS);
+	}
+
+	if (!storageKeys.isWorkspaceLogoKey(command.workspaceId, command.fileKey)) {
+		return Result.failure(workspaceErrors.LOGO_FILE_NOT_FOUND);
+	}
+
+	const logoExists = await publicAssetStorage.fileExists(command.fileKey);
+
+	if (!logoExists) {
+		return Result.failure(workspaceErrors.LOGO_FILE_NOT_FOUND);
+	}
+
+	const updateResult = workspace.setInitialLogoKey(command.fileKey);
 
 	if (updateResult.isFailure) {
 		return Result.failure(updateResult.error);

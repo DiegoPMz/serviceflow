@@ -141,7 +141,7 @@ export class WorkspaceActivity {
 		});
 	}
 
-	private static create(data: CreateActivity): Result<WorkspaceActivity> {
+	public static create(data: CreateActivity): Result<WorkspaceActivity> {
 		if (!data.workspaceId || data.workspaceId.trim().length < 1) {
 			return Result.failure(ActivityErrors.ACTIVITY_WORKSPACE_ID_REQUIRED);
 		}
