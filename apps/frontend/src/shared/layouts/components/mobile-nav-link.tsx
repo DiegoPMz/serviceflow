@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import type { PropsWithChildren } from "react";
+import { buttonVariants } from "@/shared/components/ui/button";
 
 type MobileNavRoute = "inicio" | "clientes" | "equipo" | "configuracion";
 
@@ -19,12 +20,13 @@ export function MobileNavLink({
 			activeOptions={{ exact: route === "inicio" }}
 			activeProps={{
 				className:
-					"bg-card text-card-foreground font-semibold shadow-sm shadow-card-foreground/5 ring-1 ring-sidebar-border",
+					"bg-card ring-1 dark:ring-2 ring-border font-semibold! text-foreground!",
 			}}
 			className={cn(
-				"text-sidebar-foreground/65 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl",
-				"text-[10px] font-medium transition-colors",
-				"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+				buttonVariants({ size: "lg", variant: "ghost" }),
+				"min-h-14 w-full flex-col items-center justify-center gap-1",
+				"text-[11px] font-medium",
+				"text-muted-foreground/70 hover:bg-card hover:ring-1 hover:ring-border hover:text-foreground",
 			)}
 		>
 			{children}

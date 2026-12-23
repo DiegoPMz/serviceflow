@@ -42,8 +42,8 @@ export function WorkspaceSwitcherMobile() {
 			<SheetTrigger
 				render={
 					<Button
-						variant="ghost"
-						className="flex h-auto w-fit justify-start gap-3 rounded-xl px-3 py-2.5 text-left"
+						variant="secondary"
+						className="flex h-auto w-fit justify-start gap-3 px-2 py-2 text-left"
 					>
 						<ChevronDown className="size-4 shrink-0 text-muted-foreground" />
 
@@ -53,7 +53,7 @@ export function WorkspaceSwitcherMobile() {
 							</span>
 						</span>
 
-						<div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-card ring ring-border/70">
+						<div className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-md bg-card ring ring-border/70">
 							{workspace.logoUrl ? (
 								<img
 									src={workspace.logoUrl}

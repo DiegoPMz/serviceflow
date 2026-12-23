@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import type { PropsWithChildren } from "react";
-import { buttonVariants } from "../components/ui/button";
+import { buttonVariants } from "@/shared/components/ui/button";
 
 export function SidebarLink({
 	children,

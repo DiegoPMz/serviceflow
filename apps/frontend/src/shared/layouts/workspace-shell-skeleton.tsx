@@ -1,41 +1,42 @@
+import { useParams, useRouterState } from "@tanstack/react-router";
 import type { PropsWithChildren } from "react";
 import { Skeleton } from "../components/ui/skeleton";
 
-export function WorkspaceShellSkeleton({ children }: PropsWithChildren) {
+const WORKSPACE_ROOT_ID = "/_authenticated/workspace/$workspaceId";
+
+function useIsWorkspaceHome() {
+	const { workspaceId } = useParams({ from: WORKSPACE_ROOT_ID });
+	const pathname = useRouterState({
+		select: (state) => state.location.pathname,
+	});
+
 	return (
-		<div className="relative h-screen overflow-hidden bg-background font-body text-foreground antialiased">
-			{/* Ambient background */}
-			<div
-				className="pointer-events-none absolute -left-28 -top-28 size-110 rounded-full bg-primary/10 blur-3xl"
-				style={{
-					animation: "drift 18s cubic-bezier(0.32,0.72,0,1) infinite",
-				}}
-			/>
+		decodeURIComponent(pathname).replace(/\/+$/, "") ===
+		`/workspace/${workspaceId}`
+	);
+}
 
-			<div
-				className="pointer-events-none absolute right-0 top-1/3 size-90 rounded-full bg-success/5 blur-3xl"
-				style={{
-					animation: "drift 18s cubic-bezier(0.32,0.72,0,1) infinite",
-					animationDelay: "-7s",
-				}}
-			/>
+export function WorkspaceShellSkeleton({ children }: PropsWithChildren) {
+	const isWorkspaceHome = useIsWorkspaceHome();
 
+	return (
+		<div className="relative h-screen overflow-hidden bg-background text-foreground antialiased">
 			<div className="mx-auto flex h-full max-w-360">
 				{/* Desktop sidebar */}
 				<aside className="hidden h-screen w-68 shrink-0 flex-col border-r border-sidebar-border bg-sidebar/50 px-5 py-6 text-sidebar-foreground lg:flex">
 					{/* Branding */}
 					<div className="flex items-center gap-3 rounded-xl px-2">
-						<Skeleton className="size-10 shrink-0 rounded-[14px]" />
+						<Skeleton className="size-8 shrink-0 rounded-lg md:size-9" />
 
-						<div className="min-w-0 flex-1 space-y-1.5">
+						<div className="hidden min-w-0 space-y-1.5 md:block">
 							<Skeleton className="h-4 w-24" />
 							<Skeleton className="h-3 w-28" />
 						</div>
 					</div>
 
 					{/* Workspace selector */}
-					<div className="mt-8 flex w-full items-center gap-3 rounded-xl px-3 py-2.5">
-						<Skeleton className="size-9 shrink-0 rounded-xl" />
+					<div className="mt-8 flex w-full items-center gap-3 rounded-lg px-3 py-2.5">
+						<Skeleton className="size-9 shrink-0 rounded-lg" />
 
 						<div className="min-w-0 flex-1 space-y-1.5">
 							<Skeleton className="h-2.5 w-16" />
@@ -56,7 +57,7 @@ export function WorkspaceShellSkeleton({ children }: PropsWithChildren) {
 						</div>
 
 						{/* Inicio: active navigation item */}
-						<div className="flex h-11 items-center gap-3 rounded-xl px-3  ">
+						<div className="flex h-11 items-center gap-3 rounded-xl bg-card px-3 ring-1 ring-border dark:ring-2">
 							<Skeleton className="size-4.5 shrink-0 rounded-sm" />
 							<Skeleton className="h-3 w-12" />
 						</div>
@@ -86,39 +87,51 @@ export function WorkspaceShellSkeleton({ children }: PropsWithChildren) {
 					</nav>
 
 					{/* Current user */}
-					<div className="mt-auto flex w-full items-center gap-3 rounded-xl px-2.5 py-3">
-						<Skeleton className="size-10 shrink-0 rounded-full" />
+					<div className="mt-auto min-w-full">
+						<div className="flex w-full items-center gap-2 border-b border-border/70 p-2">
+							<Skeleton className="size-8 shrink-0 rounded-full" />
 
-						<div className="min-w-0 flex-1 space-y-1.5">
-							<Skeleton className="h-3 w-28 max-w-full" />
-							<Skeleton className="h-2.5 w-24 max-w-full" />
+							<div className="min-w-0 flex-1 space-y-1.5">
+								<Skeleton className="h-3.5 w-28 max-w-full" />
+								<Skeleton className="h-2.5 w-24 max-w-full" />
+							</div>
+
+							<Skeleton className="size-4 shrink-0 rounded-sm" />
 						</div>
-
-						<Skeleton className="size-4 shrink-0 rounded-sm" />
 					</div>
 				</aside>
 
 				{/* Main content */}
 				<div className="relative mb-18.25 min-w-0 flex-1 overflow-y-auto lg:mb-0">
 					{/* Header */}
-					<header className="sticky top-0 z-20 flex h-14 items-center border-b border-border bg-background/80 px-4 backdrop-blur-xl lg:px-8">
-						{/* Mobile / tablet */}
-						<div className="flex min-w-0 flex-1 items-center gap-2 lg:hidden">
-							<Skeleton className="size-8 shrink-0 rounded-full" />
+					<header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-border bg-background px-4 sm:h-18 md:justify-between lg:px-8">
+						<div className="flex w-full items-center justify-between lg:w-fit">
+							{isWorkspaceHome ? (
+								/* Mobile brand */
+								<div className="flex items-center gap-3 rounded-xl px-2 lg:hidden">
+									<Skeleton className="size-8 shrink-0 rounded-lg md:size-9" />
 
-							<div className="flex h-8 min-w-0 max-w-64 items-center gap-2 rounded-xl px-2">
-								<Skeleton className="size-1.5 shrink-0 rounded-full" />
-								<Skeleton className="h-3 w-28 max-w-full" />
-								<Skeleton className="size-3.5 shrink-0 rounded-sm" />
+									<div className="hidden min-w-0 space-y-1.5 md:block">
+										<Skeleton className="h-4 w-24" />
+										<Skeleton className="h-3 w-28" />
+									</div>
+								</div>
+							) : (
+								/* Back button */
+								<Skeleton className="h-9 w-9 shrink-0 rounded-lg sm:w-28" />
+							)}
+
+							{/* Mobile workspace switcher */}
+							<div className="flex items-center gap-3 rounded-lg px-2 py-2 lg:hidden">
+								<Skeleton className="size-4 shrink-0 rounded-sm" />
+								<Skeleton className="h-4 w-20" />
+								<Skeleton className="size-6 shrink-0 rounded-md" />
 							</div>
 						</div>
 
-						{/* Desktop spacer */}
-						<div className="hidden flex-1 lg:block" />
-
 						{/* Theme toggle */}
-						<div className="flex shrink-0 items-center gap-1">
-							<Skeleton className="size-8 rounded-lg" />
+						<div className="hidden items-center gap-1 lg:flex lg:w-full lg:justify-end">
+							<Skeleton className="size-9 shrink-0 rounded-lg" />
 						</div>
 					</header>
 
@@ -130,24 +143,30 @@ export function WorkspaceShellSkeleton({ children }: PropsWithChildren) {
 			{/* Mobile bottom navigation */}
 			<nav
 				aria-label="Cargando navegación móvil"
-				className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 gap-1 border-t border-sidebar-border bg-sidebar px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] lg:hidden"
+				className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 gap-1 border-t border-border/70 bg-background px-2 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] lg:hidden"
 			>
 				{/* Inicio: active navigation item */}
-				<div className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl bg-card/50 ">
+				<div className="flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl bg-card ring-1 ring-border dark:ring-2">
 					<Skeleton className="size-5 rounded-sm" />
 					<Skeleton className="h-2 w-7" />
 				</div>
 
 				{/* Clientes */}
-				<div className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl bg-card/50 ">
+				<div className="flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl">
 					<Skeleton className="size-5 rounded-sm" />
 					<Skeleton className="h-2 w-9" />
 				</div>
 
-				{/* Cuenta */}
-				<div className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl bg-card/50 ">
-					<Skeleton className="size-6 rounded-full" />
-					<Skeleton className="h-2 w-7" />
+				{/* Equipo */}
+				<div className="flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl">
+					<Skeleton className="size-5 rounded-sm" />
+					<Skeleton className="h-2 w-8" />
+				</div>
+
+				{/* Más */}
+				<div className="flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl">
+					<Skeleton className="size-5 rounded-sm" />
+					<Skeleton className="h-2 w-5" />
 				</div>
 			</nav>
 		</div>

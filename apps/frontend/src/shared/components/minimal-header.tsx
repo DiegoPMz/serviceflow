@@ -1,4 +1,4 @@
-import { WorkspaceBrand } from "../layouts/workspace-shell";
+import { WorkspaceBrand } from "@/shared/components/workspace-brand";
 import { AccountMenu } from "./account-menu";
 import { Skeleton } from "./ui/skeleton";
 import { ThemeToggle } from "./ui/theme-toggle";

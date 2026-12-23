@@ -2,8 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ChevronRight, LogOut, Settings, Users } from "lucide-react";
 import { useState } from "react";
-import { Avatar, AvatarFallback } from "../components/ui/avatar";
-import { Button, buttonVariants } from "../components/ui/button";
+import { Avatar, AvatarFallback } from "@/shared/components/ui/avatar";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
 import {
 	Drawer,
 	DrawerClose,
@@ -12,7 +12,7 @@ import {
 	DrawerHeader,
 	DrawerTitle,
 	DrawerTrigger,
-} from "../components/ui/drawer";
+} from "@/shared/components/ui/drawer";
 
 type AccountDrawerProps = {
 	onSignOut: () => void;
@@ -106,25 +106,15 @@ export function AccountDrawer({ onSignOut }: AccountDrawerProps) {
 							<ChevronRight className="size-4 text-sidebar-foreground/35" />
 						</Link>
 
-						<Link
-							to="/workspace/$workspaceId/configuracion"
-							from="/workspace/$workspaceId"
-							activeOptions={{ exact: true }}
-							className={navigationLinkClassName}
-							activeProps={{
-								className:
-									"bg-card text-card-foreground font-semibold shadow-sm shadow-card-foreground/5 ring-1 ring-sidebar-border hover:bg-card",
-							}}
-							onClick={closeDrawer}
-						>
+						<button type="button" className={navigationLinkClassName}>
 							<span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sidebar-accent text-sidebar-accent-foreground">
 								<Settings className="size-4" />
 							</span>
 
-							<span className="flex-1">Configuración</span>
+							<span className="flex-1 text-left">Configuración</span>
 
 							<ChevronRight className="size-4 text-sidebar-foreground/35" />
-						</Link>
+						</button>
 					</nav>
 
 					<div className="my-4 border-t border-sidebar-border" />

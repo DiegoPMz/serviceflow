@@ -13,7 +13,7 @@ export function ClientDirectoryHeader({ children }: { children: ReactNode }) {
 	return (
 		<div
 			className={cn(
-				"sticky top-14 z-20 isolate shrink-0",
+				"sticky top-16 z-20 isolate shrink-0 sm:top-18",
 				"border-b border-border/70 pb-4",
 				"bg-card pt-4 backdrop-blur-[100px] sm:pt-5",
 				"xl:static xl:bg-transparent xl:backdrop-blur-none",
