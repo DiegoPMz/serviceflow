@@ -11,6 +11,9 @@ import { useEffect, useMemo, useRef } from "react";
 import { routeTree } from "./routeTree.gen";
 import { Toaster } from "./shared/components/ui/sonner";
 import { createEden } from "./shared/http/client";
+import { handleGlobalApiError } from "./shared/lib/handle-global-api-error";
+import { AppErrorPage } from "./shared/pages/app/app-error-page";
+import { AppLoadingPage } from "./shared/pages/app/app-loading-page";
 
 const router = createRouter({
 	routeTree,
@@ -18,6 +21,15 @@ const router = createRouter({
 		auth: undefined!,
 		eden: undefined!,
 		queryClient: undefined!,
+	},
+	defaultErrorComponent: AppErrorPage,
+	defaultOnCatch: (error, errorInfo) => {
+		if (import.meta.env.DEV) {
+			console.error("Unhandled application error", {
+				error,
+				componentStack: errorInfo.componentStack,
+			});
+		}
 	},
 });
 
@@ -68,7 +80,7 @@ export function App() {
 	}, [auth.isLoaded]);
 
 	if (!auth.isLoaded) {
-		return <AppLoading />;
+		return <AppLoadingPage />;
 	}
 
 	return (
@@ -81,26 +93,9 @@ export function App() {
 					queryClient,
 				}}
 			/>
-			<Toaster />
+			<Toaster duration={8000} position="top-right" />
 		</QueryClientProvider>
 	);
 }
 
 export default App;
-
-function AppLoading() {
-	return (
-		<div className="flex min-h-svh flex-col bg-background">
-			<header className="flex h-14 items-center border-b px-4">
-				<div className="h-5 w-28 animate-pulse rounded bg-muted" />
-			</header>
-
-			<main className="flex flex-1 items-center justify-center">
-				<div className="flex items-center gap-3">
-					<div className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-					<span className="text-sm text-muted-foreground">Cargando...</span>
-				</div>
-			</main>
-		</div>
-	);
-}
