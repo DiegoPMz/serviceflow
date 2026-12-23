@@ -66,7 +66,7 @@ function RouteComponent() {
 	});
 
 	return (
-		<ClientDetailsLayout workspaceId={workspaceId}>
+		<ClientDetailsLayout>
 			<ClientDetailsCard client={client} />
 
 			<ClientContactsSection

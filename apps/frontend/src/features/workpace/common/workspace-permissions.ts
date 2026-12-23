@@ -7,6 +7,8 @@ export type WorkspacePermissions = {
 	canInviteMembers: boolean;
 	canManageTeam: boolean;
 	canManageClientContacts: boolean;
+	canManageWorkspace: boolean;
+	canDeleteWorkspace: boolean;
 };
 
 export function getWorkspacePermissions(
@@ -14,6 +16,17 @@ export function getWorkspacePermissions(
 ): WorkspacePermissions {
 	switch (role) {
 		case "owner":
+			return {
+				canCreateOrders: true,
+				canCreateClients: true,
+				canChangeOrderStatus: true,
+				canInviteMembers: true,
+				canManageTeam: true,
+				canManageClientContacts: true,
+				canManageWorkspace: true,
+				canDeleteWorkspace: true,
+			};
+
 		case "admin":
 			return {
 				canCreateOrders: true,
@@ -22,6 +35,8 @@ export function getWorkspacePermissions(
 				canInviteMembers: true,
 				canManageTeam: true,
 				canManageClientContacts: true,
+				canManageWorkspace: true,
+				canDeleteWorkspace: false,
 			};
 
 		case "technician":
@@ -32,6 +47,8 @@ export function getWorkspacePermissions(
 				canInviteMembers: false,
 				canManageTeam: false,
 				canManageClientContacts: true,
+				canManageWorkspace: false,
+				canDeleteWorkspace: false,
 			};
 
 		case "viewer":
@@ -42,6 +59,8 @@ export function getWorkspacePermissions(
 				canInviteMembers: false,
 				canManageTeam: false,
 				canManageClientContacts: false,
+				canManageWorkspace: false,
+				canDeleteWorkspace: false,
 			};
 	}
 }
